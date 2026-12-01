@@ -1,9 +1,10 @@
 # Et si... ? — Studio vidéo TikTok
 
-Une appli web pour créer des vidéos verticales (1080×1920) **en 3D** du type
-**« Qu'est-ce qui se passerait si... ? »** avec des personnages en blocs articulés
-(marche, course, sauts, chutes réalistes), une caméra cinéma, des effets 3D
-(particules, lumières, ombres), des sous-titres animés mot par mot, de la musique et des bruitages.
+Une appli web pour créer des vidéos verticales (1080×1920) **en 3D réaliste** du type
+**« Qu'est-ce qui se passerait si... ? »** avec des personnages humains articulés style film d'animation
+(marche, course, sauts, chutes réalistes), un rendu HDR (reflets du ciel, halo lumineux, nuages, ombres douces),
+une caméra cinéma, des effets à particules (feu, explosions, fumée, étincelles, tsunami...),
+des sous-titres animés mot par mot, de la musique et des bruitages.
 Les scénarios fournis durent **plus d'une minute**.
 
 Exemple : *« Qu'est-ce qui se passerait s'il n'y avait plus d'air sur Terre pendant 10 secondes ? »*
@@ -52,9 +53,9 @@ puis colle le JSON obtenu dans la zone d'import.
 | --- | --- |
 | `js/vendor/three.min.js` | Moteur 3D Three.js (r149, licence MIT) |
 | `js/catalog.js` | Liste des décors / actions / effets + effets 2D par-dessus l'image |
-| `js/three/character3d.js` | Personnages 3D articulés (épaules, coudes, hanches, genoux) |
+| `js/three/character3d.js` | Personnages humains 3D articulés (visages, coiffures, couleurs de peau variées) |
 | `js/three/poses.js` | Animations : marche, course, sauts, chutes, étouffement, danse... |
-| `js/three/world3d.js` | Décors 3D, lumières, caméra, effets (tsunami, météorites, feu...) |
+| `js/three/world3d.js` | Décors 3D, rendu HDR + halo, caméra, particules (tsunami, météorites, feu...) |
 | `js/three/textures.js` | Textures générées (visages, fenêtres, planète...) |
 | `js/scenarios.js` | Scénarios prêts à l'emploi |
 | `js/player.js` | Timeline, sous-titres, intro / fin, lecture |

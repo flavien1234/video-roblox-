@@ -51,12 +51,6 @@ const World = (() => {
       const cycle = (t % 2.2);
       if (cycle < 0.12 || (cycle > 0.2 && cycle < 0.26)) { ctx.fillStyle = 'rgba(220,230,255,0.35)'; ctx.fillRect(0, 0, W, H); }
     }
-    // vignette cinéma
-    ctx.save();
-    const v = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, H * 0.75);
-    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.35)');
-    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-    ctx.restore();
   }
 
   function drawFrost(ctx, t) {

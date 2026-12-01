@@ -144,7 +144,7 @@ const Poses = (() => {
     // tombe à genoux à la fin
     const kk = ease(clamp((k - 0.62) / 0.3, 0, 1));
     if (kk > 0) {
-      p.hipY = lerp(p.hipY, -0.43, kk);
+      p.hipY = lerp(p.hipY, Char3D.KNEEL_Y, kk);
       p.knL = lerp(p.knL, 1.55, kk); p.knR = lerp(p.knR, 1.55, kk);
       p.hipLx = lerp(0, -0.05, kk); p.hipRx = lerp(0, -0.05, kk);
     }
@@ -185,7 +185,7 @@ const Poses = (() => {
   };
 
   function lying(p, i, side) {
-    p.bodyZ = side * PI / 2; p.hipY = -0.43; p.bodyY = 0;
+    p.bodyZ = side * PI / 2; p.hipY = Char3D.LIE_Y; p.bodyY = 0;
     p.shLz = -1.3; p.shRz = 0.9; p.elL = -0.4; p.elR = -0.9; p.shRx = -1.2; p.shLx = -0.5;
     p.hipLz = -0.25; p.hipRz = 0.1; p.knR = 0.7; p.hipRx = -0.4;
     p.headZ = side * 0.15;
