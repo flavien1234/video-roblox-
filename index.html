@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Et si... ? Studio</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">?</span> Et si... ? <small>Studio vidéo TikTok</small></div>
+    <div class="top-actions">
+      <select id="preset" title="Charger un scénario tout prêt"></select>
+      <button id="btn-new" class="ghost">+ Nouveau</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="editor">
+      <div class="card">
+        <label class="field">
+          <span>Qu'est-ce qui se passerait si...</span>
+          <input id="question" type="text" placeholder="il n'y avait plus d'air sur Terre pendant 10 secondes ?">
+        </label>
+        <div class="toggles">
+          <label><input type="checkbox" id="opt-intro"> Intro</label>
+          <label><input type="checkbox" id="opt-outro"> Fin</label>
+          <label><input type="checkbox" id="opt-music"> Musique</label>
+          <label><input type="checkbox" id="opt-sfx"> Bruitages</label>
+          <label title="Lit les sous-titres pendant l'aperçu (pas enregistré dans la vidéo)"><input type="checkbox" id="opt-voice"> Voix (aperçu)</label>
+        </div>
+        <label class="field">
+          <span>Texte de fin</span>
+          <input id="outro-text" type="text">
+        </label>
+      </div>
+
+      <div class="scenes-head">
+        <h2>Scènes <span id="scene-count" class="pill"></span></h2>
+        <button id="btn-add" class="primary">+ Ajouter une scène</button>
+      </div>
+      <div id="scenes"></div>
+
+      <details class="card tools">
+        <summary>🤖 Créer un scénario avec une IA (ChatGPT, Claude...)</summary>
+        <ol>
+          <li>Écris ta question en haut, puis copie la consigne ci-dessous.</li>
+          <li>Colle-la dans ton IA préférée.</li>
+          <li>Colle sa réponse (le JSON) dans la zone « Importer » et clique sur Importer.</li>
+        </ol>
+        <button id="btn-copy-prompt" class="primary">📋 Copier la consigne pour l'IA</button>
+        <label class="field">
+          <span>Importer / exporter le scénario (JSON)</span>
+          <textarea id="json" rows="8" spellcheck="false" placeholder='{"question": "...", "scenes": [...]}'></textarea>
+        </label>
+        <div class="row">
+          <button id="btn-import" class="primary">⬆ Importer</button>
+          <button id="btn-export-json" class="ghost">⬇ Afficher le JSON actuel</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="preview">
+      <div class="stage">
+        <canvas id="canvas" width="1080" height="1920"></canvas>
+        <div id="rec-badge" class="rec-badge" hidden>● REC</div>
+      </div>
+      <div class="controls">
+        <button id="btn-play" class="round" title="Lecture / pause">▶</button>
+        <button id="btn-restart" class="round ghost" title="Revenir au début">⏮</button>
+        <input id="seek" type="range" min="0" max="100" step="0.01" value="0">
+        <span id="time" class="time">0:00 / 0:00</span>
+      </div>
+      <div class="card export">
+        <button id="btn-record" class="record">⬤ Exporter la vidéo</button>
+        <label class="mic"><input type="checkbox" id="opt-mic"> 🎙️ Enregistrer ma voix au micro pendant l'export</label>
+        <p class="hint">L'export se fait en temps réel (<span id="dur-hint">0</span> s). Garde cet onglet visible jusqu'à la fin.</p>
+        <div id="download" class="download" hidden></div>
+        <button id="btn-copy-script" class="ghost small">📋 Copier le texte (pour la voix TikTok)</button>
+      </div>
+    </section>
+  </main>
+
+  <template id="scene-tpl">
+    <article class="scene card">
+      <div class="scene-top">
+        <button class="goto" title="Voir cette scène">▶ <b class="num"></b></button>
+        <input class="label" type="text" placeholder="Chrono (ex : 3 s)" title="Chrono affiché">
+        <input class="emoji" type="text" placeholder="Emoji" title="Emoji géant" maxlength="8">
+        <label class="dur-wrap" title="Durée en secondes"><input class="dur" type="number" min="1" max="20" step="0.5"> s</label>
+        <div class="scene-btns">
+          <button class="up ghost" title="Monter">↑</button>
+          <button class="down ghost" title="Descendre">↓</button>
+          <button class="dup ghost" title="Dupliquer">⧉</button>
+          <button class="del ghost" title="Supprimer">✕</button>
+        </div>
+      </div>
+      <textarea class="text" rows="2" placeholder="Ce qui se passe (sous-titre)"></textarea>
+      <div class="scene-grid">
+        <label>Décor <select class="bg"></select></label>
+        <label>Ciel <select class="sky"></select></label>
+        <label>Personnages <select class="action"></select></label>
+        <label>Nombre <input class="count" type="number" min="0" max="10"></label>
+      </div>
+      <details class="fx-box">
+        <summary>Effets : <span class="fx-list"></span></summary>
+        <div class="fx-grid"></div>
+      </details>
+    </article>
+  </template>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="js/characters.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/scenarios.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
