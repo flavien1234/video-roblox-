@@ -7,7 +7,7 @@
   const STORE = 'etsi-studio-project';
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  const blankScene = () => ({ label: '', text: '', dur: 4.5, bg: 'avenue', sky: 'day', action: 'idle', count: 5, emoji: '', fx: [] });
+  const blankScene = () => ({ label: '', text: '', dur: 4.5, bg: 'city', sky: 'day', action: 'idle', count: 5, emoji: '', fx: [] });
 
   function fromPreset(p) {
     return { question: p.question, scenes: clone(p.scenes), settings: { ...DEFAULT_SETTINGS } };
@@ -78,12 +78,6 @@
     });
   }
   $('#outro-text').addEventListener('input', (e) => { project.settings.outroText = e.target.value; changed(); });
-  $('#opt-style').addEventListener('change', (e) => {
-    project.settings.style = e.target.value;
-    player.setStyle(e.target.value);
-    changed();
-  });
-  $('#hud-label').addEventListener('input', (e) => { project.settings.hudLabel = e.target.value; changed(); });
   $('#opt-quality').addEventListener('change', (e) => {
     project.settings.quality = e.target.value;
     player.setQuality(e.target.value);
@@ -205,9 +199,6 @@
     q.value = project.question;
     for (const [k, sel] of Object.entries(opts)) $(sel).checked = !!project.settings[k];
     $('#outro-text').value = project.settings.outroText || '';
-    $('#opt-style').value = project.settings.style || 'cinema';
-    $('#hud-label').value = project.settings.hudLabel || '';
-    player.setStyle(project.settings.style || 'cinema');
     $('#opt-quality').value = project.settings.quality || 'high';
     player.setQuality(project.settings.quality || 'high');
     renderScenes();
@@ -421,8 +412,5 @@ Règles :
   refreshAll();
   player.seek(0);
   // attendre les polices pour un premier rendu propre
-  if (document.fonts) {
-    Promise.all(['500 60px "Cormorant Garamond"', 'italic 500 40px "Cormorant Garamond"', '600 30px Inter']
-      .map((f) => document.fonts.load(f).catch(() => null))).then(() => { if (!player.playing) player.render(); });
-  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => player.render());
 })();

@@ -5,7 +5,6 @@ const Poses = (() => {
   const PI = Math.PI;
   const S = Math.sin, C = Math.cos;
   const BEAT = 118 / 60; // tempo de la musique
-  const WALK_SPEED = 1.35;
 
   function base(b) {
     return {
@@ -58,15 +57,9 @@ const Poses = (() => {
     const dir = i % 2 ? -1 : 1;
     const speed = 1.35;
     const span = 16;
-    if (b.cine) { // marche droit devant, de dos, la caméra suit
-      p.x = b.x + 0.12 * S(t * 0.5 + ph);
-      p.z = b.z - WALK_SPEED * t;
-      p.facing = PI + 0.05 * S(t * 0.4 + ph);
-    } else {
-      p.x = ((b.x + dir * speed * t + 8) % span + span) % span - 8;
-      p.z = b.z * 1.2;
-      p.facing = dir * PI / 2;
-    }
+    p.x = ((b.x + dir * speed * t + 8) % span + span) % span - 8;
+    p.z = b.z * 1.2;
+    p.facing = dir * PI / 2;
     const f = 0.92, ph2 = 2 * PI * f * t + ph;
     const s = S(ph2), c = C(ph2);
     p.hipLx = -0.5 * s; p.hipRx = 0.5 * s;
@@ -318,8 +311,7 @@ const Poses = (() => {
   };
 
   // ---------- placement ----------
-  const CINE_POS = [[-1.5, -0.4], [1.35, 1.7], [-0.25, -2.3], [2.4, -1.1], [-2.6, 0.9], [0.75, -3.6], [-1.25, -4.4], [1.9, -4.0], [-2.1, -2.9], [0.2, 0.5]];
-  function layout(n, scene, cine) {
+  function layout(n, scene) {
     const fire = (scene.fx || []).some((f) => f === 'fire' || f === 'fire_out');
     const out = [];
     if (fire) {
@@ -327,13 +319,6 @@ const Poses = (() => {
         const a = PI * (1.12 + 0.76 * (n === 1 ? 0.5 : i / (n - 1)));
         const x = 2.3 * C(a), z = 0.3 + 1.6 * S(a);
         out.push({ x, z, facing: Math.atan2(-x, 0.3 - z + 2) });
-      }
-      return out;
-    }
-    if (cine) {
-      for (let i = 0; i < n; i++) {
-        const [x, z] = CINE_POS[i % CINE_POS.length];
-        out.push({ x: (x + (rnd(i + 11) - 0.5) * 0.2) * 1.15, z: z - 2.6, facing: -x * 0.08 + (rnd(i + 7) - 0.5) * 0.3, cine: true });
       }
       return out;
     }
@@ -348,33 +333,21 @@ const Poses = (() => {
     return out;
   }
 
-  // en mode cinéma : calmes = de dos ; réactions = se retournent vers la caméra
-  const CALM = ['idle', 'talk', 'lookup', 'point', 'jump', 'cheer', 'dance', 'float'];
-  const TURN = ['surprise', 'choke', 'freeze', 'hot', 'cool'];
-  function cineFacing(p, action, t, b) {
-    if (!b.cine) return;
-    const rel = p.facing - b.facing;
-    if (CALM.includes(action)) p.facing = PI + rel;
-    else if (TURN.includes(action)) p.facing = lerp(PI + rel, b.facing + rel, ease(clamp((t - 0.05) / 0.6, 0, 1)));
-  }
-
-  function get(action, i, t, dur, b, cine) {
+  function get(action, i, t, dur, b) {
     const ph = rnd(i + 1) * 6.28;
     const fn = A[action] || A.idle;
     const p = base(b);
     fn(p, i, t, ph, b, dur);
-    cineFacing(p, action, t, b);
     // transition douce depuis une pose neutre au début de la scène
     const blendT = 0.35;
     if (t < blendT && !['fall', 'ko', 'sleep', 'walk'].includes(action)) {
       const q = base(b);
       A.idle(q, i, t, ph);
-      cineFacing(q, 'idle', t, b);
       const k = ease(t / blendT);
       for (const key of NUMERIC) p[key] = lerp(q[key], p[key], k);
     }
     return p;
   }
 
-  return { get, layout, WALK_SPEED };
+  return { get, layout };
 })();
