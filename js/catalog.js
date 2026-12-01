@@ -131,7 +131,7 @@ const World = (() => {
     ctx.restore();
   }
 
-  const BACKGROUNDS = { city: 'Ville', country: 'Campagne', ocean: 'Plage / océan', desert: 'Désert', space: 'Espace' };
+  const BACKGROUNDS = { avenue: 'Avenue (vers la skyline)', city: 'Ville (rue)', country: 'Campagne', ocean: 'Plage / océan', desert: 'Désert', space: 'Espace' };
   const SKY_LIST = {
     day: 'Jour', sunset: 'Coucher de soleil', night: 'Nuit', black: 'Noir total', storm: 'Orage', red: 'Rouge (apocalypse)', green: 'Vert (bizarre)', space: 'Espace',
     'day>black': 'Jour → noir', 'black>day': 'Noir → jour', 'day>night': 'Jour → nuit', 'night>day': 'Nuit → jour', 'day>red': 'Jour → rouge', 'day>storm': 'Jour → orage', 'black>storm': 'Noir → orage',

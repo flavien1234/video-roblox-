@@ -66,6 +66,7 @@ class World3D {
     this.quality = 'high';
     this.renderH = H;
     this.exposure = 1; this.bloomStrength = 0.6; this.envIntensity = 1;
+    this.style = 'cinema';
 
     this.buildPost();
     this.buildLights();
@@ -75,6 +76,7 @@ class World3D {
 
     this.envs = {
       city: this.buildCity(),
+      avenue: this.buildAvenue(),
       country: this.buildCountry(),
       ocean: this.buildOcean(),
       desert: this.buildDesert(),
@@ -146,6 +148,8 @@ class World3D {
           gl_FragColor = vec4(c + (n - 0.5) * 0.02, 1.0); }`,
     });
   }
+
+  setStyle(style) { this.style = style === 'classic' ? 'classic' : 'cinema'; }
 
   setQuality(q) {
     this.quality = q;
@@ -286,6 +290,8 @@ class World3D {
     this.sunGroup.add(this.sunBall);
     this.sunGlow = this.sprite(Tex.glow('255,220,160'), new THREE.Color(2, 1.7, 1.2), 60, this.sunGroup);
     this.sunGroup.position.set(22, 42, -135);
+    this.sunDirCine = new THREE.Vector3(-0.42, 0.62, -0.66).normalize();
+    this.sunDirClassic = new THREE.Vector3(0.15, 0.3, -1).normalize();
     this.scene.add(this.sunGroup);
     // lune
     this.moonGroup = new THREE.Group();
@@ -581,6 +587,147 @@ class World3D {
     return env;
   }
 
+  // Grande avenue de parc qui file vers une skyline (style « What if? »)
+  buildAvenue() {
+    const env = new THREE.Group(); this.scene.add(env);
+    env.userData.grounds = [this.ground(env, Tex.grass(), 70)];
+    const roadMap = Tex.asphalt().clone(); roadMap.needsUpdate = true; roadMap.repeat.set(2, 60);
+    const road = this.mesh(new THREE.PlaneGeometry(10, 460), this.std('#ffffff', { map: roadMap, roughness: 0.9 }), env, false);
+    road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, -200);
+    env.userData.grounds.push(road);
+    const lineM = this.std('#f2f2f2', { roughness: 0.6 });
+    for (const x of [-4.4, 4.4]) this.mesh(new THREE.BoxGeometry(0.18, 0.01, 460), lineM, env, false).position.set(x, 0.03, -200);
+    for (let z = 20; z > -420; z -= 9) this.mesh(new THREE.BoxGeometry(0.15, 0.01, 4), lineM, env, false).position.set(0, 0.03, z);
+    const pavMap = Tex.paving().clone(); pavMap.needsUpdate = true; pavMap.repeat.set(1.5, 150);
+    const curbM = this.std('#c9c6bd', { roughness: 0.8 });
+    for (const s of [-1, 1]) {
+      const sw = this.mesh(new THREE.PlaneGeometry(3.2, 460), this.std('#ffffff', { map: pavMap }), env, false);
+      sw.rotation.x = -Math.PI / 2; sw.position.set(s * 6.7, 0.06, -200);
+      env.userData.grounds.push(sw);
+      this.mesh(new THREE.BoxGeometry(0.3, 0.14, 460), curbM, env).position.set(s * 5.1, 0.07, -200);
+    }
+    // arbres d'automne, lampadaires, bancs
+    const autumn = ['#d9822b', '#e3b23c', '#7a9a3a', '#c0532b', '#4f7f34', '#e8c547'];
+    const leafMats = autumn.map((c) => this.std(c, { flatShading: true, roughness: 0.9 }));
+    const barkM = this.barkM || (this.barkM = this.std('#ffffff', { map: Tex.bark() }));
+    const leafGeo = new THREE.IcosahedronGeometry(1, 1);
+    let k = 0;
+    for (const s of [-1, 1]) for (let z = 14; z > -260; z -= 7 + this.rnd(k++) * 3) {
+      const g = new THREE.Group(); const x = s * (9.5 + this.rnd(k) * 2.5);
+      g.position.set(x, 0, z); g.scale.setScalar(0.9 + this.rnd(k + 1) * 0.5); env.add(g);
+      this.mesh(new THREE.CylinderGeometry(0.18, 0.3, 3, 8), barkM, g).position.y = 1.5;
+      const lm = leafMats[Math.floor(this.rnd(k + 2) * leafMats.length)];
+      for (const [bx, by, bz, br] of [[0, 3.8, 0, 1.9], [1, 3.4, 0.4, 1.3], [-1, 3.5, -0.3, 1.4], [0.2, 4.8, -0.2, 1.2]]) {
+        const b = this.mesh(leafGeo, lm, g); b.position.set(bx, by, bz); b.scale.setScalar(br);
+      }
+    }
+    const poleM = this.std('#1d2226', { metalness: 0.6, roughness: 0.4 });
+    env.userData.lamps = [];
+    for (const s of [-1, 1]) for (let z = 8; z > -200; z -= 14) {
+      this.mesh(new THREE.CylinderGeometry(0.07, 0.1, 4, 8), poleM, env).position.set(s * 5.5, 2, z);
+      const lampM = new THREE.MeshStandardMaterial({ color: '#f5f0e0', emissive: new THREE.Color(1, 0.85, 0.6), emissiveIntensity: 0 });
+      this.mesh(new THREE.SphereGeometry(0.22, 12, 8), lampM, env).position.set(s * 5.5, 4.15, z);
+      const glow = this.sprite(Tex.glow('255,220,160'), new THREE.Color(1, 0.8, 0.5), 2.5, env); glow.position.set(s * 5.5, 4.15, z);
+      env.userData.lamps.push({ lampM, glow });
+    }
+    const wood = this.std('#6d4c41'), metal = this.std('#263238', { metalness: 0.6, roughness: 0.4 });
+    for (const s of [-1, 1]) for (let z = 2; z > -80; z -= 11) {
+      const b = new THREE.Group(); b.position.set(s * 7.9, 0, z); b.rotation.y = -s * Math.PI / 2; env.add(b);
+      for (const dz of [0, 0.16, 0.32]) this.mesh(new THREE.BoxGeometry(1.7, 0.05, 0.13), wood, b).position.set(0, 0.47, -dz);
+      this.mesh(new THREE.BoxGeometry(1.7, 0.3, 0.05), wood, b).position.set(0, 0.78, -0.42);
+      for (const dx of [-0.75, 0.75]) this.mesh(new THREE.BoxGeometry(0.06, 0.47, 0.42), metal, b).position.set(dx, 0.23, -0.2);
+    }
+    // stand avec parasol rayé
+    const stand = new THREE.Group(); stand.position.set(-6.8, 0, -5); env.add(stand);
+    this.mesh(new THREE.BoxGeometry(1.6, 1, 0.9), this.std('#d7d7d7', { metalness: 0.5, roughness: 0.3 }), stand).position.y = 0.6;
+    this.mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), metal, stand).position.y = 1.2;
+    const stripes = Tex.stripes ? Tex.stripes() : null;
+    const um = this.mesh(new THREE.ConeGeometry(1.4, 0.5, 16, 1, true), this.std('#d32f2f', { side: THREE.DoubleSide, map: stripes }), stand); um.position.y = 2.45;
+    // immeubles le long de l'avenue + skyline au fond
+    env.userData.buildings = [];
+    const addB = (x, z, w, d, h, style, tower) => {
+      const map = Tex.facade(style, false).clone(); map.needsUpdate = true; map.repeat.set(Math.max(1, Math.round(w / 3)), Math.max(1, Math.round(h / 3.2)));
+      const em = Tex.facade(style, true).clone(); em.needsUpdate = true; em.repeat.copy(map.repeat);
+      const m = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0, roughness: tower ? 0.35 : 0.8, metalness: tower ? 0.3 : 0.02 });
+      const grp = new THREE.Group(); grp.position.set(x, 0, z);
+      const b = this.mesh(new THREE.BoxGeometry(w, h, d), [m, m, this.std('#5b5f66'), m, m, m], grp, false); b.position.y = h / 2;
+      if (tower) { // flèche
+        const sp = this.mesh(new THREE.ConeGeometry(w * 0.35, h * 0.12, 4), this.std('#b8c2cc', { metalness: 0.5, roughness: 0.3 }), grp, false); sp.position.y = h + h * 0.06; sp.rotation.y = Math.PI / 4;
+      } else if (this.rnd(x + z) > 0.4) { // château d'eau
+        const wt = new THREE.Group(); wt.position.set(w * 0.2, h, 0); grp.add(wt);
+        this.mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.2, 12), this.std('#6d5446'), wt, false).position.y = 2.2;
+        this.mesh(new THREE.ConeGeometry(1.2, 1, 12), this.std('#4e3b31'), wt, false).position.y = 3.8;
+        for (const [lx, lz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) this.mesh(new THREE.BoxGeometry(0.1, 1.2, 0.1), metal, wt, false).position.set(lx, 0.6, lz);
+      }
+      env.add(grp);
+      grp.userData = { h, x, z, k: Math.round(x * 3 + z), mat: m };
+      env.userData.buildings.push(grp);
+    };
+    for (const s of [-1, 1]) for (let z = -30; z > -230; z -= 16) addB(s * (32 + this.rnd(z) * 10), z, 14, 14, 20 + this.rnd(z + s) * 30, 4, false);
+    for (let x = -130; x < 130; x += 13) addB(x + this.rnd(x) * 4, -250 - this.rnd(x + 1) * 25, 12, 12, 28 + this.rnd(x + 2) * 30, this.rnd(x + 3) > 0.4 ? 4 : 0, false);
+    for (let i = 0; i < 14; i++) {
+      const x = (this.rnd(i + 900) - 0.5) * 220;
+      addB(x, -300 - this.rnd(i + 901) * 60, 10 + this.rnd(i) * 8, 10, 110 + this.rnd(i + 902) * 170, 5, true);
+    }
+    // foule au loin (instanciée)
+    const n = 170;
+    const bodyG = new THREE.CapsuleGeometry(0.2, 0.85, 4, 8); bodyG.translate(0, 0.65, 0);
+    const headG = new THREE.SphereGeometry(0.13, 10, 8); headG.translate(0, 1.4, 0);
+    const crowdBody = new THREE.InstancedMesh(bodyG, this.std('#ffffff'), n);
+    const crowdHead = new THREE.InstancedMesh(headG, this.std('#ffffff', { roughness: 0.6 }), n);
+    const c = new THREE.Color();
+    const shirts = ['#c62828', '#1565c0', '#2e7d32', '#f9a825', '#6a1b9a', '#37474f', '#ef6c00', '#eceff1', '#3e2723'];
+    const skins = ['#f1c27d', '#8d5524', '#ffdbac', '#c68642', '#5c3a21'];
+    env.userData.crowd = [];
+    for (let i = 0; i < n; i++) {
+      const side = this.rnd(i + 3000) > 0.5 ? 1 : -1;
+      const onWalk = this.rnd(i + 3001) > 0.35;
+      const x = onWalk ? side * (5.6 + this.rnd(i + 3002) * 2.2) : side * (8.5 + this.rnd(i + 3003) * 14);
+      env.userData.crowd.push({ x, z0: -14 - this.rnd(i + 3004) * 170, dir: this.rnd(i + 3005) > 0.5 ? 1 : -1, sp: onWalk ? 1 + this.rnd(i + 3006) * 0.5 : 0.2 * this.rnd(i + 3007), sc: 0.9 + this.rnd(i + 3008) * 0.25 });
+      crowdBody.setColorAt(i, c.set(shirts[i % shirts.length]));
+      crowdHead.setColorAt(i, c.set(skins[i % skins.length]));
+    }
+    crowdBody.castShadow = true;
+    env.add(crowdBody, crowdHead);
+    env.userData.crowdMeshes = [crowdBody, crowdHead];
+    // pigeons sur la route
+    const pg = new THREE.CapsuleGeometry(0.045, 0.09, 4, 6); pg.rotateX(Math.PI / 2); pg.translate(0, 0.06, 0);
+    const pigeons = new THREE.InstancedMesh(pg, this.std('#9aa0aa', { roughness: 0.6 }), 40);
+    env.add(pigeons);
+    env.userData.pigeons = pigeons;
+    return env;
+  }
+
+  updateAvenue(env, t, scene) {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
+    const [body, head] = env.userData.crowdMeshes;
+    const panic = ['panic', 'flyaway', 'surprise'].includes(scene.action);
+    env.userData.crowd.forEach((c, i) => {
+      const sp = c.sp * (panic ? 2.5 : 1);
+      const span = 180;
+      const d = ((-c.z0 - 14 + c.dir * sp * t) % span + span) % span;
+      const z = -14 - d;
+      const bob = Math.abs(Math.sin(t * 6 * (sp > 0.3 ? 1 : 0) + i)) * 0.05;
+      p.set(c.x + (panic ? Math.sin(t * 2 + i) * 0.6 : 0), bob, z);
+      e.set(0, c.dir > 0 ? Math.PI : 0, 0); q.setFromEuler(e);
+      s.setScalar(c.sc);
+      m.compose(p, q, s);
+      body.setMatrixAt(i, m); head.setMatrixAt(i, m);
+    });
+    body.instanceMatrix.needsUpdate = true; head.instanceMatrix.needsUpdate = true;
+    const pig = env.userData.pigeons;
+    const scared = ['panic', 'flyaway', 'surprise', 'jump'].includes(scene.action) || (scene.fx || []).includes('shake');
+    for (let i = 0; i < 40; i++) {
+      const x = (this.rnd(i + 4000) - 0.5) * 8, z0 = -4 - this.rnd(i + 4001) * 22;
+      const up = scared ? Math.max(0, t - this.rnd(i) * 0.4) : 0;
+      p.set(x + up * 2 * (this.rnd(i + 4002) - 0.5), up * up * 3 + up * 2, z0 - up * 3);
+      e.set(scared ? 0 : Math.max(0, Math.sin(t * 5 + i * 3)) * 0.6, this.rnd(i + 4003) * 6, 0); q.setFromEuler(e);
+      s.setScalar(1);
+      m.compose(p, q, s); pig.setMatrixAt(i, m);
+    }
+    pig.instanceMatrix.needsUpdate = true;
+  }
+
   // ---------- objets des effets ----------
   buildFx() {
     const S = this.scene;
@@ -795,6 +942,7 @@ class World3D {
 
   // ---------- caméra ----------
   cameraFor(scene, t) {
+    if (this.style === 'cinema') return this.cameraCinema(scene, t);
     const num = scene.kind === 'intro' ? -1 : scene.kind === 'outro' ? -2 : (scene.num || 0);
     const k = World.ease(World.clamp(t / scene.dur, 0, 1));
     let dist = 14.5, height = 2.6, ang = 0, tx = 0, ty = 3.2;
@@ -825,10 +973,36 @@ class World3D {
     return shot;
   }
 
+  // Caméra « POV » : à hauteur d'homme, derrière les personnages, qui avance avec eux
+  cameraCinema(scene, t) {
+    const fx = scene.fx || [];
+    const k = World.ease(World.clamp(t / scene.dur, 0, 1));
+    const walking = scene.action === 'walk' || (scene.kind === 'intro');
+    const speed = walking ? Poses.WALK_SPEED : 0.3;
+    const z = 6.2 - speed * t;
+    const bob = walking ? Math.sin(t * Math.PI * 2 * 1.84) * 0.02 : 0;
+    const sway = Math.sin(t * 0.6 + (scene.num || 0)) * 0.12;
+    let x = 0.55 + sway, y = 1.72 + bob;
+    let tx = x * 0.4, ty = -1.0, tz = z - 40;
+    const sky = ['birds_fall', 'plane_fall', 'meteor', 'moon_gone', 'lightning', 'plane', 'sun_hot', 'moon', 'earth'].some((f) => fx.includes(f));
+    if (sky) ty += 13 * Math.sin(Math.PI * Math.min(1, k * 1.2)) ** 0.7;
+    if (scene.action === 'float') ty += 15 * k;
+    if (scene.action === 'fall') ty += 18 * (1 - World.ease(Math.min(1, t / 1.6)));
+    if (scene.action === 'flyaway') tx += 14 * k;
+    if (fx.includes('tsunami')) { ty += 6; y = 2.2; }
+    if (scene.kind === 'intro') { y = 1.72 + 1.2 * (1 - World.ease(Math.min(1, t / 2))); }
+    if (scene.kind === 'outro') { ty = -1 + 4 * k; }
+    const cam = this.camera;
+    cam.position.set(x, y, z);
+    cam.lookAt(tx, ty, tz);
+    return 'pov';
+  }
+
   // ---------- rendu d'une image ----------
   render(scene, t) {
     const fx = scene.fx || [];
     const has = (f) => fx.includes(f);
+    const cine = this.style === 'cinema';
     const R = (i) => this.rnd(i);
     const A = this.pAdd, Sm = this.pSmoke;
     A.begin(); Sm.begin();
@@ -848,6 +1022,7 @@ class World3D {
       u.top.value.copy(c1); u.bottom.value.copy(c2);
       u.cloud.value = cloud; u.cloudCol.value.set(cloudCol);
       u.sunCol.value.copy(sunCol); u.sunAmt.value = sunAmt;
+      u.sunDir.value.copy(this.style === 'cinema' ? this.sunDirCine : this.sunDirClassic);
     };
     setSky(this.skyMat.uniforms);
     this.skyMat.uniforms.time.value = t + (scene.start || 0);
@@ -858,7 +1033,9 @@ class World3D {
     this.scene.environment = this.envFor(envKey, (u) => { setSky(u); u.time.value = 0; });
 
     this.scene.fog.color.copy(c2);
-    this.scene.fog.near = isSpace ? 500 : 50; this.scene.fog.far = isSpace ? 2000 : (skyName === 'storm' ? 150 : 280);
+    const av = scene.bg === 'avenue';
+    this.scene.fog.near = isSpace ? 500 : av ? 80 : 50;
+    this.scene.fog.far = isSpace ? 2000 : (skyName === 'storm' ? (av ? 320 : 150) : (av ? 700 : 280));
 
     // éclairage
     let sunI = harsh ? 2.2 : THREE.MathUtils.lerp(1.9, 0.3, dark);
@@ -890,6 +1067,8 @@ class World3D {
       const hot = has('sun_hot');
       const pulse = hot ? 1 + Math.sin(t * 5) * 0.06 : 1;
       this.sunGroup.scale.setScalar((hot ? 1.8 : 1) * pulse);
+      if (this.style === 'cinema') this.sunGroup.position.copy(this.camera.position).addScaledVector(this.sunDirCine.clone().setY(0.32).normalize(), 150);
+      else this.sunGroup.position.set(22, 42, -135);
       this.sunBall.material.color.setRGB(hot ? 16 : 14, hot ? 5 : 12, hot ? 1.5 : 8);
       this.sunGlow.material.color.setRGB(hot ? 3 : 2, hot ? 0.9 : 1.7, hot ? 0.3 : 1.2);
     }
@@ -921,6 +1100,7 @@ class World3D {
       g.material.roughness = has('rain') || has('flood') ? 0.35 : 0.9; // sol mouillé
     }
     const nightLights = World.clamp((dark - 0.35) * 2, 0, 1) * (harsh ? 0.6 : 1);
+    if (env === this.envs.avenue) this.updateAvenue(env, t, scene);
     if (env.userData.buildings) {
       const collapse = has('collapse');
       for (const b of env.userData.buildings) {
@@ -934,16 +1114,17 @@ class World3D {
         b.rotation.x = (R(u.k + 8) - 0.5) * 0.3 * e;
         const shake = (has('shake') || has('cracks')) && !collapse ? 0.04 : collapse && st > 0 && st < 1 ? 0.15 : 0;
         b.position.x = u.x + Math.sin(t * 40 + u.k) * shake;
-        if (collapse && st > 0.02 && st < 1 && u.z > -45) {
+        if (collapse && st > 0.02 && st < 1 && (u.z > -45 || (scene.bg === 'avenue' && u.z > -240))) {
           for (let k = 0; k < 10; k++) {
             const a = (t * 0.5 + k / 10) % 1;
-            Sm.add(u.x + (R(k + u.k) - 0.5) * 9, 1 + a * 9 * st + u.h * (1 - e) * 0.1, u.z + 4 + R(k + 3) * 2, 6 + a * 8, 0.42, 0.38, 0.33, 0.55 * Math.sin(Math.PI * a) * Math.sin(Math.PI * st));
+            const big = u.z < -45 ? 2.2 : 1;
+            Sm.add(u.x + (R(k + u.k) - 0.5) * 9 * big, 1 + (a * 9 * st + u.h * (1 - e) * 0.1) * big, u.z + 4 + R(k + 3) * 2, (6 + a * 8) * big, 0.42, 0.38, 0.33, 0.55 * Math.sin(Math.PI * a) * Math.sin(Math.PI * st));
           }
         }
       }
       for (const l of env.userData.lamps) { l.lampM.emissiveIntensity = nightLights * 3; l.glow.visible = nightLights > 0.1; l.glow.material.opacity = nightLights; }
     }
-    this.lampLights.forEach((l) => { l.intensity = (scene.bg === 'city' || !(scene.bg in this.envs)) ? nightLights * 2.2 : 0; });
+    this.lampLights.forEach((l) => { l.intensity = (scene.bg === 'city' || !(scene.bg in this.envs)) && !cine ? nightLights * 2.2 : 0; });
     if (env.userData.winM) env.userData.winM.emissiveIntensity = nightLights * 2;
     if (env.userData.waterGeo) {
       const g = env.userData.waterGeo, p = g.attributes.position.array, b0 = env.userData.waterBase;
@@ -969,14 +1150,14 @@ class World3D {
 
     // personnages
     const n = World.clamp(scene.count == null ? 5 : scene.count, 0, 10);
-    const lay = Poses.layout(n, scene);
+    const lay = Poses.layout(n, scene, cine);
     const marks = [];
     this.chars.forEach((c, i) => {
       const vis = i < n;
       c.root.visible = vis;
       c.sweat.forEach((s) => { s.visible = false; });
       if (!vis) return;
-      const p = Poses.get(scene.action, i, t, scene.dur, lay[i]);
+      const p = Poses.get(scene.action, i, t, scene.dur, lay[i], cine);
       Char3D.apply(c, p);
       if (p.mark || p.zzz) marks.push({ c, kind: p.zzz ? 'zzz' : p.mark, i });
       if (p.sweat) {
@@ -1059,7 +1240,11 @@ class World3D {
       if (!c.visible) return;
       const lane = i % 2 ? -7.2 : -4.2, dir = i % 2 ? -1 : 1;
       const x = ((R(i) * 80 + dir * t * 7) % 80 + 80) % 80 - 40;
-      if (carMode === 'drive') {
+      if (carMode === 'drive' && scene.bg === 'avenue') {
+        const zz = -25 - (((R(i) * 150 + dir * t * 8) % 150) + 150) % 150;
+        c.position.set(dir > 0 ? 2.3 : -2.3, 0, zz); c.rotation.set(0, dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0);
+        for (const w of c.userData.wheels) w.rotation.z = -t * 18;
+      } else if (carMode === 'drive') {
         c.position.set(x, 0, lane); c.rotation.set(0, dir > 0 ? 0 : Math.PI, 0);
         for (const w of c.userData.wheels) w.rotation.z = -t * 18;
       } else if (carMode === 'fly') {
@@ -1286,6 +1471,13 @@ class World3D {
       this.camera.rotation.z += Math.sin(t * 31) * shakeA * 0.05;
     }
     this.camera.updateMatrixWorld();
+    // le soleil (lumière + ombres) suit la caméra ; en mode cinéma il est devant (contre-jour)
+    const cp = this.camera.position;
+    const sdir = cine ? this.sunDirCine : this.sunDirClassic;
+    const focus = cine ? new THREE.Vector3(cp.x, 0, cp.z - 7) : new THREE.Vector3(0, 0, -2);
+    this.sun.target.position.copy(focus);
+    this.sun.position.copy(focus).addScaledVector(sdir, 25);
+    this.skyMat.uniforms.sunDir.value.copy(sdir);
     this.sky.position.copy(this.camera.position);
     this.stars.position.copy(this.camera.position);
 

@@ -111,8 +111,17 @@ const Tex = (() => {
   function facade(style, night) {
     return memo(`facade-${style}-${night}`, () => {
       const t = tex(canvas(128, 128, (ctx) => {
-        const wall = ['#b9b2a6', '#8d99a6', '#c7a98a', '#7a8590'][style];
+        const wall = ['#b9b2a6', '#8d99a6', '#c7a98a', '#7a8590', '#9a5a44', '#a9b8c8'][style];
         ctx.fillStyle = night ? '#000' : wall; ctx.fillRect(0, 0, 128, 128);
+        if (!night && style === 4) { // briques
+          ctx.strokeStyle = 'rgba(60,30,20,0.35)'; ctx.lineWidth = 1;
+          for (let y = 0; y < 128; y += 6) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke(); }
+        }
+        if (!night && style === 5) { // tour vitrée : bandes verticales
+          for (let x = 0; x < 128; x += 16) { const g = ctx.createLinearGradient(x, 0, x + 16, 128); g.addColorStop(0, '#c9d6e2'); g.addColorStop(1, '#7f93a8'); ctx.fillStyle = g; ctx.fillRect(x + 1, 0, 14, 128); }
+          ctx.fillStyle = 'rgba(255,255,255,0.15)'; for (let y = 0; y < 128; y += 10) ctx.fillRect(0, y, 128, 1);
+          return;
+        }
         if (!night) {
           for (let i = 0; i < 300; i++) { ctx.fillStyle = `rgba(0,0,0,${R(i + style) * 0.06})`; ctx.fillRect(R(i + 1) * 128, R(i + 2) * 128, 3, 3); }
           ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(0, 60, 128, 4); ctx.fillRect(0, 124, 128, 4);
@@ -308,7 +317,12 @@ const Tex = (() => {
       }
     })));
   }
+  function stripes() {
+    return memo('stripes', () => tex(canvas(256, 64, (ctx) => {
+      for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#f5f5f5' : '#d32f2f'; ctx.fillRect(i * 32, 0, 32, 64); }
+    })));
+  }
   function bark() { return noiseTex('bark', 128, '#4a3424', '#7a5a3e', 7); }
 
-  return { face, glow, smoke, earth, moon, grass, paving, asphalt, sand, regolith, facade, bark };
+  return { stripes, face, glow, smoke, earth, moon, grass, paving, asphalt, sand, regolith, facade, bark };
 })();

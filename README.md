@@ -10,6 +10,14 @@ Les scénarios fournis durent **plus d'une minute**.
 Exemple : *« Qu'est-ce qui se passerait s'il n'y avait plus d'air sur Terre pendant 10 secondes ? »*
 → ciel noir, silence total, oiseaux qui tombent, océans qui bouillent, tempête au retour de l'air...
 
+### Deux styles de vidéo
+
+- **Cinéma « What if? »** (par défaut) : caméra à hauteur d'homme qui avance derrière les personnages
+  sur une grande avenue vers la skyline, texte élégant à empattements, chrono « TEMPS ÉCOULÉ » au millième
+  avec anneau de progression, compte à rebours pendant l'intro. Les personnages se retournent vers la
+  caméra quand il se passe quelque chose.
+- **TikTok classique** : gros sous-titres avec contour, emojis géants, caméra de face.
+
 ## Lancer l'appli
 
 Rien à installer : ouvre `index.html` dans **Chrome** ou **Edge** (sur ordinateur).

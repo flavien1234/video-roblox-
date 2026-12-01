@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Et si... ? Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@500;600&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -28,6 +31,19 @@
           <label><input type="checkbox" id="opt-music"> Musique</label>
           <label><input type="checkbox" id="opt-sfx"> Bruitages</label>
           <label title="Lit les sous-titres pendant l'aperçu (pas enregistré dans la vidéo)"><input type="checkbox" id="opt-voice"> Voix (aperçu)</label>
+        </div>
+        <div class="row2">
+          <label class="field">
+            <span>Style de la vidéo</span>
+            <select id="opt-style">
+              <option value="cinema">Cinéma « What if? » (caméra de dos, texte élégant, chrono)</option>
+              <option value="classic">TikTok classique (gros sous-titres, emojis)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Titre du chrono (style cinéma)</span>
+            <input id="hud-label" type="text" placeholder="TEMPS ÉCOULÉ">
+          </label>
         </div>
         <label class="field">
           <span>Texte de fin</span>

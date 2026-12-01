@@ -17,6 +17,10 @@ class Player {
     this.world3d = new World3D(World.W, World.H);
   }
 
+  setStyle(style) {
+    this.world3d.setStyle(style);
+  }
+
   setQuality(q) {
     this.world3d.setQuality(q);
     if (!this.playing) this.render();
@@ -36,7 +40,8 @@ class Player {
     const scenes = p.scenes.length ? p.scenes : [{ text: '', dur: 3, bg: 'city', sky: 'day', action: 'idle', count: 5, fx: [] }];
     const first = scenes[0], last = scenes[scenes.length - 1];
     if (s.intro) {
-      list.push({ kind: 'intro', dur: 3.2, bg: first.bg, sky: (first.sky || 'day').split('>')[0], action: 'idle', count: first.count, fx: ['question'], text: '' });
+      const cineIntro = (s.style || 'cinema') !== 'classic';
+      list.push({ kind: 'intro', dur: cineIntro ? 4 : 3.2, bg: first.bg, sky: (first.sky || 'day').split('>')[0], action: cineIntro ? 'walk' : 'idle', count: first.count, fx: cineIntro ? (first.fx || []).filter((f) => ['sun', 'birds', 'cars', 'stars', 'moon'].includes(f)) : ['question'], text: '' });
     }
     scenes.forEach((sc, i) => list.push({ ...sc, kind: 'scene', num: i, dur: Math.max(1, Number(sc.dur) || 3), fx: sc.fx || [] }));
     if (s.outro) {
@@ -129,6 +134,11 @@ class Player {
       ctx.fillRect(0, 0, W, H);
     }
     World.overlay(ctx, scene, t);
+    if (this.cine) {
+      this.drawCinema(ctx, scene, t);
+      ctx.restore();
+      return;
+    }
     World.drawMarks(ctx, info.marks, t);
     if (scene.kind === 'intro') this.drawIntro(ctx, t, scene);
     else if (scene.kind === 'outro') this.drawOutro(ctx, t, scene);
@@ -139,6 +149,157 @@ class Player {
       this.drawCaption(ctx, scene.text || '', t, scene.dur, 905, { anchor: 'top', size: 62 });
     }
     this.drawProgress(ctx);
+    ctx.restore();
+  }
+
+  // =================== Style « cinéma » (façon What if?) ===================
+  get cine() { return (this.project.settings.style || 'cinema') !== 'classic'; }
+
+  questionSentence() {
+    const q = (this.project.question || '').trim();
+    return (/^(il|ils)\b/i.test(q) ? "Et s'" : 'Et si ') + q;
+  }
+
+  parseT(label) {
+    const m = String(label || '').trim().toLowerCase().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*(s|sec|secondes?|min|minutes?|h|heures?)$/);
+    if (!m) return null;
+    const v = Number(m[1]);
+    return m[2].startsWith('min') ? v * 60 : m[2].startsWith('h') ? v * 3600 : v;
+  }
+
+  fmtClock(v) {
+    v = Math.max(0, v);
+    const p2 = (n) => String(Math.floor(n)).padStart(2, '0');
+    if (v >= 3600) return `${Math.floor(v / 3600)}:${p2((v % 3600) / 60)}:${p2(v % 60)}`;
+    return `${Math.floor(v / 60)}:${p2(v % 60)}.${String(Math.floor((v % 1) * 1000)).padStart(3, '0')}`;
+  }
+
+  soft(ctx, text, x, y, { color = '#fff', alpha = 1, blur = 18 } = {}) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = blur; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  spaced(ctx, px) { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; }
+
+  drawCinema(ctx, scene, t) {
+    const W = World.W;
+    const SERIF = '"Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif';
+    const SANS = 'Inter, "Helvetica Neue", Arial, sans-serif';
+    // fine barre de progression
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(0, 0, W, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(0, 0, W * (this.T / (this.total || 1)), 5);
+
+    if (scene.kind === 'intro') {
+      const a = Math.min(1, t / 0.6);
+      this.serifBlock(ctx, this.questionSentence(), 560, 78, a, SERIF, 940);
+      this.hud(ctx, 'ÇA COMMENCE DANS', this.fmtClock(scene.dur - t), 1 - t / scene.dur, '', SERIF, SANS, a);
+      return;
+    }
+    if (scene.kind === 'outro') {
+      const a = Math.min(1, t / 0.6);
+      this.cineCaption(ctx, scene.text, t, scene.dur, 560, 70, SERIF);
+      const k = World.ease(Math.min(1, Math.max(0, (t - 0.9) / 0.5)));
+      if (k > 0) {
+        ctx.save();
+        ctx.globalAlpha = k * a;
+        ctx.font = `600 30px ${SANS}`; this.spaced(ctx, 6);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const txt = 'ABONNE-TOI POUR LA SUITE';
+        const w = ctx.measureText(txt).width + 70;
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, 760, w, 74, 37); ctx.stroke();
+        this.soft(ctx, txt, W / 2, 798);
+        ctx.restore();
+      }
+      return;
+    }
+    // question rappelée en haut
+    ctx.save();
+    ctx.font = `italic 500 40px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const { lines } = this.wrap(ctx, this.questionSentence(), 900);
+    lines.slice(0, 2).forEach((ln, k) => this.soft(ctx, ln.words.map((w) => w.word).join(' '), W / 2, 250 + k * 46, { alpha: 0.88 }));
+    ctx.restore();
+    // texte de la scène
+    this.cineCaption(ctx, scene.text || '', t, scene.dur, 440, 64, SERIF);
+    // compteur / chrono
+    if (scene.label) {
+      const idx = this.timeline.indexOf(scene);
+      const next = this.timeline.slice(idx + 1).find((s) => s.kind === 'scene');
+      const v1 = this.parseT(scene.label), v2 = next ? this.parseT(next.label) : null;
+      const title = (this.project.settings.hudLabel || 'TEMPS ÉCOULÉ').toUpperCase();
+      let big, sub = '';
+      if (v1 != null) {
+        const v = v2 != null && v2 > v1 ? v1 + (v2 - v1) * Math.min(1, t / scene.dur) : v1 + t;
+        big = this.fmtClock(v);
+        sub = scene.label;
+      } else { big = scene.label; }
+      this.hud(ctx, title, big, t / scene.dur, sub, SERIF, SANS, Math.min(1, t / 0.4));
+    }
+  }
+
+  serifBlock(ctx, text, y, size, alpha, SERIF, maxW) {
+    ctx.save();
+    ctx.font = `500 ${size}px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const { lines } = this.wrap(ctx, text, maxW);
+    const lh = size * 1.12;
+    const y0 = y - ((lines.length - 1) * lh) / 2;
+    lines.forEach((ln, k) => this.soft(ctx, ln.words.map((w) => w.word).join(' '), World.W / 2, y0 + k * lh, { alpha, blur: 22 }));
+    ctx.restore();
+  }
+
+  cineCaption(ctx, text, t, dur, top, size, SERIF) {
+    if (!text) return;
+    ctx.save();
+    ctx.font = `500 ${size}px ${SERIF}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const { lines, space } = this.wrap(ctx, text, 920);
+    const total = lines.reduce((n, l) => n + l.words.length, 0);
+    const revealDur = Math.max(0.4, Math.min(dur * 0.6, total * 0.22));
+    const lh = size * 1.15;
+    let y = top, idx = 0;
+    const fadeOut = Math.min(1, Math.max(0, (dur - t) / 0.35));
+    for (const ln of lines) {
+      let x = World.W / 2 - ln.w / 2;
+      for (const w of ln.words) {
+        const start = (idx / total) * revealDur;
+        const a = Math.min(1, Math.max(0, (t - start) / 0.35));
+        if (a > 0) this.soft(ctx, w.word, x, y + (1 - World.ease(a)) * 14, { alpha: a * fadeOut, blur: 20 });
+        x += w.w + space; idx++;
+      }
+      y += lh;
+    }
+    ctx.restore();
+  }
+
+  hud(ctx, title, big, progress, sub, SERIF, SANS, alpha) {
+    const cx = 130, cy = 740, r = 64;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    const a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * Math.max(0.001, Math.min(1, progress));
+    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8;
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+    ctx.fillStyle = '#ffd54f'; ctx.shadowColor = 'rgba(255,213,79,0.9)'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `600 30px ${SANS}`; this.spaced(ctx, 5);
+    this.soft(ctx, title, 64, 905, { alpha });
+    this.spaced(ctx, 0);
+    ctx.font = `500 96px ${SERIF}`;
+    this.soft(ctx, big, 60, 995, { alpha });
+    if (sub) {
+      ctx.font = `500 26px ui-monospace, "SF Mono", Menlo, Consolas, monospace`; this.spaced(ctx, 3);
+      this.soft(ctx, sub, 66, 1045, { alpha: alpha * 0.6 });
+    }
     ctx.restore();
   }
 

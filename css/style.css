@@ -130,3 +130,6 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .quality select { width: auto; flex: 1; padding: 6px 8px; }
 .pill.ok { color: #69f0ae; border-color: #2e7d32; }
 .pill.warn { color: #ffab40; border-color: #e65100; }
+
+.row2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; }
+@media (max-width: 960px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
