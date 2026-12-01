@@ -56,6 +56,7 @@ puis colle le JSON obtenu dans la zone d'import.
 | `js/three/character3d.js` | Personnages humains 3D à silhouette fine et formes lisses (visages, coiffures, peaux variées) |
 | `js/three/poses.js` | Animations : marche, course, sauts, chutes, étouffement, danse... |
 | `js/three/world3d.js` | Décors 3D, rendu HDR + halo, caméra, particules (tsunami, météorites, feu...) |
+| `js/three/props.js` | Arbres, buissons, montagnes, animaux (vache, chien, oiseaux) |
 | `js/three/textures.js` | Textures générées (visages, fenêtres, planète...) |
 | `js/scenarios.js` | Scénarios prêts à l'emploi |
 | `js/player.js` | Timeline, sous-titres, intro / fin, lecture |

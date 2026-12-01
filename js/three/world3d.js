@@ -318,27 +318,17 @@ class World3D {
   }
 
   tree(parent, x, z, s = 1, kind = 'round') {
-    const g = new THREE.Group();
+    const g = Props.tree(Math.round(Math.abs(x * 7 + z * 13)), kind);
     g.position.set(x, 0, z); g.scale.setScalar(s);
     g.rotation.y = this.rnd(x * 7 + z) * 6;
-    const barkM = this.barkM || (this.barkM = this.std('#ffffff', { map: Tex.bark() }));
-    if (kind === 'pine') {
-      this.mesh(new THREE.CylinderGeometry(0.15, 0.25, 2, 8), barkM, g).position.y = 1;
-      const m = this.std(new THREE.Color().setHSL(0.36, 0.45, 0.18 + this.rnd(x + z) * 0.06), { flatShading: true });
-      for (let k = 0; k < 4; k++) { const c = this.mesh(new THREE.ConeGeometry(1.6 - k * 0.32, 1.8, 9), m, g); c.position.y = 2 + k * 1.05; }
-    } else {
-      this.mesh(new THREE.CylinderGeometry(0.16, 0.28, 2.6, 8), barkM, g).position.y = 1.3;
-      const leafM = this.std(new THREE.Color().setHSL(0.27 + this.rnd(x) * 0.06, 0.5, 0.22 + this.rnd(z) * 0.08), { flatShading: true, roughness: 0.9 });
-      const blobs = [[0, 3.4, 0, 1.5], [0.8, 3.0, 0.3, 1.1], [-0.8, 3.1, -0.2, 1.15], [0.2, 4.2, -0.3, 1.0], [-0.3, 3.2, 0.8, 1.0]];
-      for (const [bx, by, bz, br] of blobs) { const b = this.mesh(new THREE.IcosahedronGeometry(br, 1), leafM, g); b.position.set(bx, by, bz); }
-    }
     parent.add(g);
     return g;
   }
 
   bush(parent, x, z, s = 1) {
-    const m = this.std(new THREE.Color().setHSL(0.28, 0.5, 0.2), { flatShading: true });
-    for (let k = 0; k < 3; k++) { const b = this.mesh(new THREE.IcosahedronGeometry(0.5 * s, 1), m, parent); b.position.set(x + (k - 1) * 0.45 * s, 0.35 * s, z + this.rnd(k + x) * 0.3); }
+    const b = Props.bush(Math.round(Math.abs(x * 5 + z * 3)), s);
+    b.position.set(x, 0, z);
+    parent.add(b);
   }
 
   grassField(parent, n, x0, x1, z0, z1, color) {
@@ -376,24 +366,70 @@ class World3D {
     this.mesh(new THREE.BoxGeometry(400, 0.16, 0.35), curbM, env).position.set(0, 0.08, -9.45);
     // immeubles
     env.userData.buildings = [];
+    const SHOPS = [['BOULANGERIE', '#5e3418', '#f6e3c0'], ['CAFÉ', '#1f3d2b', '#f2e6c9'], ['PHARMACIE', '#0f6b3a', '#ffffff'], ['PIZZERIA', '#8c1c13', '#fff3d6'], ['FLEURISTE', '#4a2b5c', '#f7e8ff'], ['LIBRAIRIE', '#1d2f4f', '#f0e2c2'], ['MARCHÉ', '#2f4a1d', '#fffbe0']];
+    const stoneM = this.std('#4a4440', { roughness: 0.85 }), trimM = this.std('#d8d2c6', { roughness: 0.7 }), roofM = this.std('#5b5f66');
+    const metalM = this.std('#9aa0a6', { metalness: 0.6, roughness: 0.35 }), darkM = this.std('#1d1f22', { roughness: 0.6 });
+    const glassM = new THREE.MeshPhysicalMaterial({ color: '#0f1820', metalness: 0.1, roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.35 });
     const addB = (x, z, w, d, h, k) => {
-      const style = Math.floor(this.rnd(k + 30) * 4);
-      const map = Tex.facade(style, false).clone(); map.needsUpdate = true; map.repeat.set(Math.max(1, Math.round(w / 3)), Math.max(1, Math.round(h / 3.2)));
+      const style = Math.floor(this.rnd(k + 30) * 6);
+      const near = z > -22;
+      const G0 = 3.4; // rez-de-chaussée
+      const map = Tex.facade(style, false).clone(); map.needsUpdate = true; map.repeat.set(Math.max(1, Math.round(w / 3.2)), Math.max(1, Math.round((h - G0) / 3.2)));
       const em = Tex.facade(style, true).clone(); em.needsUpdate = true; em.repeat.copy(map.repeat);
-      const m = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0, roughness: 0.75, metalness: 0.05 });
+      const m = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0, roughness: 0.8, metalness: 0.02 });
       const grp = new THREE.Group();
       grp.position.set(x, 0, z);
-      const b = this.mesh(new THREE.BoxGeometry(w, h, d), [m, m, this.std('#5b5f66'), m, m, m], grp);
-      b.position.y = h / 2;
-      this.mesh(new THREE.BoxGeometry(w + 0.4, 0.4, d + 0.4), this.std('#d6d2c8', { roughness: 0.7 }), grp).position.y = h + 0.2;
-      this.mesh(new THREE.BoxGeometry(w + 0.15, 3, d + 0.15), this.std('#3f3a36'), grp).position.y = 1.5;
-      if (z > -20) {
-        const aw = this.std(['#c62828', '#2e7d32', '#1565c0', '#f9a825'][k % 4], { roughness: 0.8 });
-        const a = this.mesh(new THREE.BoxGeometry(w * 0.8, 0.12, 1.2), aw, grp); a.position.set(0, 3.1, d / 2 + 0.5); a.rotation.x = 0.25;
+      const b = this.mesh(new THREE.BoxGeometry(w, h - G0, d), [m, m, roofM, m, m, m], grp);
+      b.position.y = G0 + (h - G0) / 2;
+      this.mesh(new THREE.BoxGeometry(w + 0.1, G0, d + 0.1), stoneM, grp).position.y = G0 / 2;
+      this.mesh(new THREE.BoxGeometry(w + 0.35, 0.25, d + 0.35), trimM, grp).position.y = G0 + 0.12;
+      // corniche + acrotère
+      this.mesh(new THREE.BoxGeometry(w + 0.5, 0.45, d + 0.5), trimM, grp).position.y = h + 0.22;
+      for (const [px, pz, pw, pd] of [[0, d / 2, w, 0.15], [0, -d / 2, w, 0.15], [w / 2, 0, 0.15, d], [-w / 2, 0, 0.15, d]]) this.mesh(new THREE.BoxGeometry(pw + 0.3, 0.6, pd + 0.1), trimM, grp).position.set(px, h + 0.75, pz);
+      let shopM = null;
+      if (near) {
+        // bandeaux d'étage en relief
+        for (let y = G0 + 3.2; y < h - 1; y += 3.2) this.mesh(new THREE.BoxGeometry(w + 0.12, 0.1, 0.22), trimM, grp).position.set(0, y, d / 2 + 0.06);
+        // vitrine
+        const [name, bg, fg] = SHOPS[k % SHOPS.length];
+        shopM = new THREE.MeshStandardMaterial({ map: Tex.shop(k), emissiveMap: Tex.shop(k), emissive: new THREE.Color(1, 0.9, 0.75), emissiveIntensity: 0.25, roughness: 0.6 });
+        const sw = w * 0.62;
+        const sh = this.mesh(new THREE.PlaneGeometry(sw, 2.1), shopM, grp, false); sh.position.set(-w * 0.12, 1.25, d / 2 + 0.06);
+        this.mesh(new THREE.PlaneGeometry(sw, 2.1), glassM, grp, false).position.set(-w * 0.12, 1.25, d / 2 + 0.08);
+        for (const fx of [-w * 0.12 - sw / 2, -w * 0.12 + sw / 2, -w * 0.12]) this.mesh(new THREE.BoxGeometry(0.08, 2.2, 0.08), darkM, grp).position.set(fx, 1.25, d / 2 + 0.1);
+        this.mesh(new THREE.BoxGeometry(sw + 0.1, 0.08, 0.1), darkM, grp).position.set(-w * 0.12, 2.32, d / 2 + 0.1);
+        const door = this.mesh(new THREE.BoxGeometry(1.0, 2.2, 0.08), this.std('#3b2a1f', { roughness: 0.6 }), grp); door.position.set(w * 0.33, 1.1, d / 2 + 0.06);
+        this.mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), metalM, grp).position.set(w * 0.33 - 0.35, 1.1, d / 2 + 0.13);
+        const signM = new THREE.MeshStandardMaterial({ map: Tex.sign(name, bg, fg), emissiveMap: Tex.sign(name, bg, fg), emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0, roughness: 0.5 });
+        const sg = this.mesh(new THREE.BoxGeometry(w * 0.8, 0.55, 0.1), [darkM, darkM, darkM, darkM, signM, darkM], grp); sg.position.set(0, 2.85, d / 2 + 0.1);
+        grp.userData.signM = signM;
+        // store en toile
+        const aw = this.mesh(new THREE.BoxGeometry(sw + 0.3, 0.05, 1.1), this.std(bg, { roughness: 0.85 }), grp); aw.position.set(-w * 0.12, 2.45, d / 2 + 0.6); aw.rotation.x = 0.3;
+        // jardinières aux fenêtres
+        if (this.rnd(k + 70) > 0.5) for (let y = G0 + 3.2 + 0.1; y < Math.min(h - 1, G0 + 9.7); y += 3.2) for (const fx of [-w / 4, w / 4]) {
+          this.mesh(new THREE.BoxGeometry(0.9, 0.2, 0.25), this.std('#6d4c41'), grp).position.set(fx, y + 0.12, d / 2 + 0.15);
+          const fl = Props.bush(k + Math.round(y), 0.35); fl.position.set(fx, y + 0.2, d / 2 + 0.15); grp.add(fl);
+        }
       }
-      this.mesh(new THREE.BoxGeometry(w * 0.3, 1.4, d * 0.3), this.std('#8a8d92', { metalness: 0.4, roughness: 0.4 }), grp).position.set(w * 0.2, h + 1, 0);
+      // toit : climatiseurs, château d'eau ou antenne
+      for (let a = 0; a < 2; a++) {
+        const ac = this.mesh(new THREE.BoxGeometry(1.2, 0.8, 0.9), metalM, grp); ac.position.set((this.rnd(k + a) - 0.5) * (w - 2), h + 0.85, (this.rnd(k + a + 5) - 0.5) * (d - 2));
+      }
+      if (this.rnd(k + 9) > 0.5) {
+        const wt = new THREE.Group(); wt.position.set(w * 0.22, h + 0.45, -d * 0.15); grp.add(wt);
+        this.mesh(new THREE.CylinderGeometry(1, 1, 2, 14), this.std('#6d5446', { roughness: 0.9 }), wt).position.y = 2;
+        this.mesh(new THREE.ConeGeometry(1.1, 0.9, 14), this.std('#4e3b31'), wt).position.y = 3.45;
+        for (const [lx, lz] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) this.mesh(new THREE.BoxGeometry(0.08, 1, 0.08), darkM, wt).position.set(lx, 0.5, lz);
+      } else {
+        this.mesh(new THREE.CylinderGeometry(0.04, 0.06, 3.5, 6), metalM, grp).position.set(-w * 0.25, h + 2.2, 0);
+      }
+      // gratte-ciel : partie haute en retrait
+      if (h > 45) {
+        const top = this.mesh(new THREE.BoxGeometry(w * 0.68, h * 0.22, d * 0.68), [m, m, roofM, m, m, m], grp); top.position.y = h + 0.45 + h * 0.11;
+        this.mesh(new THREE.CylinderGeometry(0.06, 0.1, 6, 6), metalM, grp).position.y = h * 1.22 + 3.5;
+      }
       env.add(grp);
-      grp.userData = { h, x, z, k, mat: m };
+      Object.assign(grp.userData, { h, x, z, k, mat: m, shopM });
       env.userData.buildings.push(grp);
     };
     let k = 0;
@@ -438,11 +474,10 @@ class World3D {
       h.scale.set(35 + this.rnd(i) * 30, 9 + this.rnd(i + 1) * 12, 28);
       h.position.set(-140 + i * 35, -2, -75 - this.rnd(i + 2) * 40);
     }
-    const mtM = this.std('#6f7a88', { flatShading: true }), snowM = this.std('#f4f7fb', { flatShading: true });
-    for (let i = 0; i < 6; i++) {
-      const hgt = 45 + this.rnd(i + 1) * 35, rad = 30 + this.rnd(i) * 20;
-      const m = this.mesh(new THREE.ConeGeometry(rad, hgt, 7), mtM, env, false); m.position.set(-160 + i * 65, hgt / 2 - 5, -200);
-      const sc = this.mesh(new THREE.ConeGeometry(rad * 0.33, hgt * 0.33, 7), snowM, env, false); sc.position.set(-160 + i * 65, hgt * 0.835 - 4.7, -200);
+    for (let i = 0; i < 7; i++) {
+      const hgt = 50 + this.rnd(i + 1) * 45, rad = 32 + this.rnd(i) * 22;
+      const m = Props.mountain(i * 3.7, rad, hgt); m.position.set(-180 + i * 60, hgt / 2 - 6, -200 - this.rnd(i + 5) * 30); m.rotation.y = i;
+      env.add(m);
     }
     for (let i = 0; i < 30; i++) {
       const x = (this.rnd(i + 40) - 0.5) * 80, z = -8 - this.rnd(i + 41) * 40;
@@ -458,6 +493,10 @@ class World3D {
       fl.setMatrixAt(i, m); fl.setColorAt(i, c.set(['#ffeb3b', '#f06292', '#ffffff', '#ba68c8'][i % 4]));
     }
     env.add(fl);
+    // vaches qui broutent derrière la clôture
+    env.userData.cows = [[-6, -10, 0.4], [-10.5, -12.5, -0.6], [2.5, -15, 2.6]].map(([x, z, ry]) => {
+      const c = Props.cow(0.95); c.position.set(x, 0, z); c.rotation.y = ry; c.traverse((o) => { if (o.isMesh) o.castShadow = true; }); env.add(c); return c;
+    });
     // maison
     const house = new THREE.Group(); house.position.set(8, 0, -12); house.rotation.y = -0.4; env.add(house);
     this.mesh(new THREE.BoxGeometry(6, 3.6, 5), this.std('#efe2cf'), house).position.y = 1.8;
@@ -702,18 +741,11 @@ class World3D {
   buildFx() {
     const S = this.scene;
     this.birds = [];
-    const birdM = this.std('#2b2b2b', { roughness: 0.7 });
-    const wingG = new THREE.BoxGeometry(0.7, 0.02, 0.28);
-    for (let i = 0; i < 14; i++) {
-      const b = new THREE.Group();
-      const body = this.mesh(new THREE.CapsuleGeometry(0.1, 0.3, 4, 8), birdM, b); body.rotation.x = Math.PI / 2;
-      const wl = new THREE.Object3D(); wl.position.x = -0.08; b.add(wl);
-      this.mesh(wingG, birdM, wl).position.x = -0.35;
-      const wr = new THREE.Object3D(); wr.position.x = 0.08; b.add(wr);
-      this.mesh(wingG, birdM, wr).position.x = 0.35;
-      b.userData = { wl, wr };
-      S.add(b); this.birds.push(b);
-    }
+    for (let i = 0; i < 14; i++) { const b = Props.bird(i % 3 === 0 ? 'gull' : 'pigeon'); S.add(b); this.birds.push(b); }
+    // animaux au sol : chien + pigeons
+    this.dog = Props.dog('#c49a5b'); S.add(this.dog);
+    this.groundBirds = [];
+    for (let i = 0; i < 7; i++) { const b = Props.bird('pigeon'); b.scale.setScalar(0.9); S.add(b); this.groundBirds.push(b); }
     // avion de ligne
     const pl = new THREE.Group();
     const white = this.std('#eef1f4', { roughness: 0.35, metalness: 0.3 }), blue = this.std('#0d47a1', { roughness: 0.4 });
@@ -744,13 +776,7 @@ class World3D {
     for (let i = 0; i < 5; i++) addF(this.mesh(new THREE.DodecahedronGeometry(0.4 + this.rnd(i) * 0.5, 1), this.std('#7d7d7d', { flatShading: true })));
     for (let i = 0; i < 3; i++) addF(this.mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), this.std('#a1662f')));
     addF(this.mesh(new THREE.SphereGeometry(0.35, 20, 14), this.std('#ff7043', { roughness: 0.4 })));
-    const cow = new THREE.Group();
-    const cw = this.std('#fafafa'), cb = this.std('#212121'), cp = this.std('#f8bbd0');
-    const cbody = this.mesh(new THREE.CapsuleGeometry(0.45, 1.0, 6, 12), cw, cow); cbody.rotation.z = Math.PI / 2; cbody.position.y = 1;
-    this.mesh(new THREE.SphereGeometry(0.3, 12, 8), cb, cow).position.set(-0.2, 1.3, 0.3);
-    const ch = this.mesh(new THREE.CapsuleGeometry(0.25, 0.3, 6, 10), cw, cow); ch.rotation.z = Math.PI / 2 + 0.4; ch.position.set(1.0, 1.3, 0);
-    this.mesh(new THREE.SphereGeometry(0.16, 10, 8), cp, ch).position.set(0, -0.35, 0);
-    for (const [x, z] of [[-0.5, 0.25], [0.5, 0.25], [-0.5, -0.25], [0.5, -0.25]]) this.mesh(new THREE.CapsuleGeometry(0.09, 0.45, 4, 8), cw, cow).position.set(x, 0.35, z);
+    const cow = Props.cow(0.9);
     addF(cow);
     const bench = new THREE.Group();
     this.mesh(new THREE.BoxGeometry(1.8, 0.1, 0.5), this.std('#8d6e63'), bench);
@@ -1021,7 +1047,9 @@ class World3D {
       const collapse = has('collapse');
       for (const b of env.userData.buildings) {
         const u = b.userData;
-        u.mat.emissiveIntensity = nightLights * 2.2;
+        u.mat.emissiveIntensity = nightLights * 0.85;
+        if (u.shopM) u.shopM.emissiveIntensity = 0.25 + nightLights * 1.6;
+        if (u.signM) u.signM.emissiveIntensity = nightLights * 1.2;
         let st = 0;
         if (collapse) st = World.clamp((t - 0.3 - R(u.k + 3) * 1.6) / 2.2, 0, 1);
         const e = World.ease(st);
@@ -1041,6 +1069,7 @@ class World3D {
     }
     this.lampLights.forEach((l) => { l.intensity = (scene.bg === 'city' || !(scene.bg in this.envs)) ? nightLights * 2.2 : 0; });
     if (env.userData.winM) env.userData.winM.emissiveIntensity = nightLights * 2;
+    if (env.userData.cows) env.userData.cows.forEach((c, i) => { Props.animateCow(c, t + (scene.start || 0), i * 2.3, 0); c.visible = !has('float_objects') || i > 0; });
     if (env.userData.waterGeo) {
       const g = env.userData.waterGeo, p = g.attributes.position.array, b0 = env.userData.waterBase;
       const boil = has('boil');
@@ -1108,7 +1137,7 @@ class World3D {
         if (y > 0.12) {
           b.position.set(x0 - t * 2 + (t < s0 ? 0 : d * 2), y, z);
           b.rotation.set(d * 4, 0, d * 6);
-          b.userData.wl.rotation.z = d > 0 ? 0.4 : flap; b.userData.wr.rotation.z = d > 0 ? -0.4 : -flap;
+          Props.flapBird(b, d > 0 ? 0.6 : t * 11 + i * 2, false);
         } else {
           b.position.set(x0 - s0 * 2, 0.1, z);
           b.rotation.set(0, i, Math.PI / 2);
@@ -1116,9 +1145,26 @@ class World3D {
       } else {
         b.position.set(x0, y0 + Math.sin(t * 2 + i) * 0.6, z);
         b.rotation.set(0, Math.PI / 2, Math.sin(t * 2 + i) * 0.15);
-        b.userData.wl.rotation.z = flap; b.userData.wr.rotation.z = -flap;
+        Props.flapBird(b, t * 11 + i * 2, false);
       }
     });
+    // animaux au sol : chien qui trotte, pigeons qui picorent (et s'envolent en cas de panique)
+    const animalsOn = has('animals');
+    this.dog.visible = animalsOn;
+    this.groundBirds.forEach((b) => { b.visible = animalsOn; });
+    if (animalsOn) {
+      const scared = ['panic', 'flyaway', 'surprise', 'jump'].includes(scene.action) || has('shake');
+      const dx = ((t * (scared ? 5 : 2.2)) % 26) - 13;
+      this.dog.position.set(dx, 0, 2.8); this.dog.rotation.y = 0;
+      Props.animateDog(this.dog, t, 1, scared ? 1.8 : 1);
+      this.groundBirds.forEach((b, i) => {
+        const x = (R(i + 800) - 0.5) * 10, z = 1.4 + R(i + 801) * 3;
+        const up = scared ? Math.max(0, t - R(i) * 0.4) : 0;
+        b.position.set(x + up * 2 * (R(i + 802) - 0.5), 0.18 + up * up * 2.5 + up * 1.5, z - up * 2);
+        b.rotation.set(up > 0 ? -0.3 : Math.max(0, Math.sin(t * 5 + i * 3)) * 0.5, R(i + 803) * 6, 0);
+        Props.flapBird(b, t * 14 + i, up <= 0);
+      });
+    }
     // explosions : tout est caché, puis réaffiché par les effets actifs
     let flash = 0, shakeBoost = 0;
     for (const b of this.booms) { b.ring.visible = false; b.scorch.visible = false; b.debris.forEach((d) => { d.visible = false; }); }

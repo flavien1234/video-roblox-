@@ -6,8 +6,8 @@ const PRESETS = [
     id: 'air',
     question: "il n'y avait plus d'air sur Terre pendant 10 secondes ?",
     scenes: [
-      { label: '0 s', text: 'Une journée normale. Tout le monde se balade tranquillement en ville...', dur: 4.5, bg: 'city', sky: 'day', action: 'walk', count: 6, emoji: '', fx: ['birds', 'cars', 'sun'] },
-      { label: '0 s', text: "Et d'un coup... TOUT l'air de la planète disparaît !", dur: 4, bg: 'city', sky: 'day', action: 'surprise', count: 6, emoji: '💨', fx: ['flash', 'shake', 'sun'] },
+      { label: '0 s', text: 'Une journée normale. Tout le monde se balade tranquillement en ville...', dur: 4.5, bg: 'city', sky: 'day', action: 'walk', count: 6, emoji: '', fx: ['birds', 'cars', 'sun', 'animals'] },
+      { label: '0 s', text: "Et d'un coup... TOUT l'air de la planète disparaît !", dur: 4, bg: 'city', sky: 'day', action: 'surprise', count: 6, emoji: '💨', fx: ['flash', 'shake', 'sun', 'animals'] },
       { label: '1 s', text: 'Le ciel devient NOIR en plein jour : sans air, la lumière du Soleil ne se diffuse plus.', dur: 5, bg: 'city', sky: 'day>black', action: 'lookup', count: 6, emoji: '🌑', fx: ['stars', 'sun'] },
       { label: '1 s', text: "Silence total. Le son a besoin d'air pour voyager : plus aucun bruit !", dur: 4.5, bg: 'city', sky: 'black', action: 'talk', count: 6, emoji: '🔇', fx: ['silence', 'stars', 'sun'] },
       { label: '2 s', text: 'La pression chute d\'un coup : tes tympans pourraient éclater !', dur: 4.5, bg: 'city', sky: 'black', action: 'panic', count: 6, emoji: '👂', fx: ['shake', 'stars', 'sun'] },
@@ -44,7 +44,7 @@ const PRESETS = [
     id: 'gravite',
     question: 'la gravité disparaissait pendant 5 secondes ?',
     scenes: [
-      { label: '0 s', text: 'Une journée normale au parc. La gravité te colle au sol, comme d\'habitude.', dur: 4.5, bg: 'country', sky: 'day', action: 'walk', count: 6, emoji: '', fx: ['birds', 'sun'] },
+      { label: '0 s', text: 'Une journée normale au parc. La gravité te colle au sol, comme d\'habitude.', dur: 4.5, bg: 'country', sky: 'day', action: 'walk', count: 6, emoji: '', fx: ['birds', 'sun', 'animals'] },
       { label: '0 s', text: 'La gravité disparaît. Mais la Terre tourne toujours... donc tu décolles !', dur: 5, bg: 'country', sky: 'day', action: 'float', count: 6, emoji: '🎈', fx: ['float_objects', 'sun'] },
       { label: '1 s', text: 'Voitures, rochers, vaches : tout ce qui n\'est pas fixé s\'envole doucement.', dur: 5, bg: 'city', sky: 'day', action: 'float', count: 5, emoji: '🐄', fx: ['cars_float', 'float_objects', 'sun'] },
       { label: '2 s', text: "Les oiseaux n'ont plus besoin de battre des ailes... mais ils ne savent plus où est le bas.", dur: 4.5, bg: 'country', sky: 'day', action: 'float', count: 4, emoji: '🐦', fx: ['birds', 'float_objects'] },
@@ -85,7 +85,7 @@ const PRESETS = [
       { label: '3, 2, 1...', text: 'SAUTEZ !', dur: 4, bg: 'country', sky: 'day', action: 'jump', count: 8, emoji: '🦘', fx: ['sun'] },
       { label: '0,5 s', text: "La Terre est repoussée... d'à peine un millième de la largeur d'un atome.", dur: 5, bg: 'space', sky: 'space', action: 'jump', count: 5, emoji: '🔬', fx: [] },
       { label: '1 s', text: "À l'atterrissage, un petit séisme se fait sentir... juste autour de vous.", dur: 4.5, bg: 'country', sky: 'day', action: 'surprise', count: 8, emoji: '📳', fx: ['shake', 'birds'] },
-      { label: '1 s', text: 'Les oiseaux s\'envolent, les vaches sursautent. Et c\'est à peu près tout.', dur: 4.5, bg: 'country', sky: 'day', action: 'point', count: 6, emoji: '🐄', fx: ['birds'] },
+      { label: '1 s', text: 'Les oiseaux s\'envolent, les vaches sursautent. Et c\'est à peu près tout.', dur: 4.5, bg: 'country', sky: 'day', action: 'point', count: 6, emoji: '🐄', fx: ['birds', 'animals'] },
       { label: '1 min', text: 'Le bruit, par contre, serait assourdissant : 8 milliards de pieds qui retombent !', dur: 4.5, bg: 'country', sky: 'day', action: 'surprise', count: 8, emoji: '🔊', fx: ['shake'] },
       { label: 'Après', text: 'Le vrai problème ? Rentrer chez soi : le plus gros embouteillage de l\'histoire !', dur: 5, bg: 'city', sky: 'sunset', action: 'panic', count: 8, emoji: '🚗', fx: ['cars'] },
       { label: '1 semaine', text: 'Pas assez de nourriture ni d\'eau pour tout le monde au même endroit...', dur: 4.5, bg: 'desert', sky: 'day', action: 'hot', count: 6, emoji: '🍔', fx: ['sun_hot', 'heat'] },

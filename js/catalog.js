@@ -142,7 +142,7 @@ const World = (() => {
     cheer: 'Font la fête', dance: 'Dansent', freeze: 'Gelés', hot: 'Ont trop chaud', cool: 'Stylés 😎', talk: 'Discutent', point: 'Montrent du doigt',
   };
   const EFFECTS = {
-    birds: 'Oiseaux', birds_fall: 'Oiseaux qui tombent', plane: 'Avion', plane_fall: 'Avion qui tombe', cars: 'Voitures',
+    birds: 'Oiseaux', animals: 'Animaux (chien, pigeons)', birds_fall: 'Oiseaux qui tombent', plane: 'Avion', plane_fall: 'Avion qui tombe', cars: 'Voitures',
     cars_fly: 'Voitures projetées', cars_float: 'Voitures qui flottent', fire: 'Feu de camp', fire_out: 'Feu qui s\'éteint',
     float_objects: 'Objets qui flottent', sun: 'Soleil', sun_hot: 'Soleil brûlant', moon: 'Lune', moon_gone: 'Lune qui disparaît',
     stars: 'Étoiles', earth: 'Terre dans le ciel', boil: 'Eau qui bout', flood: 'Inondation', tsunami: 'Tsunami', meteor: 'Météorites',
