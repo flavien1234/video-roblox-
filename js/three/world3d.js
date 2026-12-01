@@ -581,6 +581,123 @@ class World3D {
     return env;
   }
 
+  // ---------- voiture réaliste (avant vers +x, roues posées à y = 0) ----------
+  carModel(type, color) {
+    const c = new THREE.Group();
+    const suv = type === 'suv', hatch = type === 'hatch';
+    const W = suv ? 1.84 : 1.74;          // largeur
+    const R = suv ? 0.4 : 0.35;           // rayon des roues
+    const wb = suv ? 1.4 : hatch ? 1.25 : 1.38; // demi-empattement
+    const front = hatch ? 1.95 : 2.25, rear = hatch ? -1.9 : -2.25;
+    const belt = suv ? 1.12 : 0.98, roof = suv ? 1.78 : hatch ? 1.48 : 1.44, sill = suv ? 0.42 : 0.3;
+    const paint = new THREE.MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#141619', roughness: 0.75 });
+    const chrome = new THREE.MeshStandardMaterial({ color: '#d0d4d8', metalness: 1, roughness: 0.18 });
+    const glass = new THREE.MeshPhysicalMaterial({ color: '#16202b', metalness: 0.2, roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.92 });
+    const extrude = (shape, depth, bevel, mat) => {
+      const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 14 });
+      g.translate(0, 0, -depth / 2);
+      return this.mesh(g, mat, c);
+    };
+    // --- caisse basse avec passages de roue ---
+    const sh = new THREE.Shape();
+    const ar = R + 0.06;
+    sh.moveTo(rear + 0.05, sill);
+    sh.lineTo(-wb - ar, sill);
+    sh.absarc(-wb, sill, ar, Math.PI, 0, true);
+    sh.lineTo(wb - ar, sill);
+    sh.absarc(wb, sill, ar, Math.PI, 0, true);
+    sh.lineTo(front - 0.08, sill);
+    sh.quadraticCurveTo(front + 0.04, sill + 0.02, front + 0.03, sill + 0.28);
+    sh.lineTo(front - 0.02, belt - 0.14);
+    sh.quadraticCurveTo(front - 0.08, belt - 0.06, front - 0.4, belt - 0.04);
+    sh.lineTo(wb - 0.35, belt);                         // capot
+    sh.lineTo(hatch ? rear + 0.15 : -wb - 0.1, belt);   // ceinture de caisse
+    if (hatch) { sh.lineTo(rear + 0.02, belt - 0.05); }
+    else { sh.lineTo(rear + 0.25, belt + 0.03); sh.quadraticCurveTo(rear + 0.02, belt + 0.02, rear, belt - 0.2); } // coffre
+    sh.lineTo(rear - 0.02, sill + 0.15);
+    sh.quadraticCurveTo(rear - 0.02, sill, rear + 0.05, sill);
+    extrude(sh, W - 0.14, 0.07, paint);
+    // --- habitacle vitré ---
+    const ws = wb - 0.38;                 // bas du pare-brise
+    const wt = suv ? 0.45 : 0.28;         // haut du pare-brise
+    const rt = hatch ? rear + 0.18 : suv ? rear + 0.25 : -wb + 0.55; // haut de la lunette
+    const rb = hatch ? rear + 0.12 : suv ? rear + 0.12 : -wb - 0.15; // bas de la lunette
+    const cab = new THREE.Shape();
+    cab.moveTo(ws, belt - 0.02);
+    cab.lineTo(wt, roof - 0.04);
+    cab.lineTo(rt, roof - 0.04);
+    cab.lineTo(rb, belt - 0.02);
+    cab.closePath();
+    extrude(cab, W - 0.3, 0.05, glass);
+    // toit
+    const rf = new THREE.Shape();
+    rf.moveTo(wt + 0.04, roof - 0.06); rf.quadraticCurveTo((wt + rt) / 2, roof + 0.03, rt - 0.05, roof - 0.06);
+    rf.lineTo(rt - 0.02, roof - 0.1); rf.lineTo(wt + 0.02, roof - 0.1); rf.closePath();
+    extrude(rf, W - 0.26, 0.05, paint);
+    // montants (A, B, C)
+    const pillar = (x1, y1, x2, y2) => {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      for (const z of [-1, 1]) {
+        const m = this.mesh(new THREE.BoxGeometry(len, 0.07, 0.06), paint, c);
+        m.position.set((x1 + x2) / 2, (y1 + y2) / 2, z * (W / 2 - 0.12));
+        m.rotation.z = Math.atan2(y2 - y1, x2 - x1);
+      }
+    };
+    pillar(ws, belt, wt, roof - 0.06);
+    pillar(rt, roof - 0.06, rb, belt);
+    const bx = (wt + rt) / 2 + (suv ? -0.1 : 0.05);
+    pillar(bx, belt, bx + 0.02, roof - 0.07);
+    if (suv) pillar(rt + 0.55, belt, rt + 0.5, roof - 0.07);
+    // --- roues ---
+    const tireG = new THREE.CylinderGeometry(R, R, 0.24, 28); tireG.rotateX(Math.PI / 2);
+    const wallG = new THREE.TorusGeometry(R - 0.03, 0.045, 10, 28);
+    const rimG = new THREE.CylinderGeometry(R * 0.62, R * 0.62, 0.25, 24); rimG.rotateX(Math.PI / 2);
+    const tire = new THREE.MeshStandardMaterial({ color: '#111214', roughness: 0.92 });
+    const rimM = new THREE.MeshStandardMaterial({ color: '#b9bec4', metalness: 0.9, roughness: 0.25 });
+    const wheels = [];
+    for (const [x, z] of [[-wb, 1], [wb, 1], [-wb, -1], [wb, -1]]) {
+      const w = new THREE.Group(); w.position.set(x, R, z * (W / 2 - 0.12)); c.add(w);
+      this.mesh(tireG, tire, w);
+      for (const s of [-1, 1]) { const t = this.mesh(wallG, tire, w); t.position.z = s * 0.1; }
+      const rim = this.mesh(rimG, rimM, w); rim.position.z = z * 0.01;
+      for (let k = 0; k < 5; k++) {
+        const sp = this.mesh(new THREE.BoxGeometry(R * 1.1, 0.05, 0.04), new THREE.MeshStandardMaterial({ color: '#3a3d42', metalness: 0.6, roughness: 0.4 }), w);
+        sp.rotation.z = k / 5 * Math.PI; sp.position.z = z * 0.13;
+      }
+      this.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.27, 12).rotateX(Math.PI / 2), chrome, w);
+      wheels.push(w);
+    }
+    // --- détails ---
+    const head = new THREE.MeshStandardMaterial({ color: '#f4f6f8', emissive: new THREE.Color(2.4, 2.3, 2.0), emissiveIntensity: 1, roughness: 0.1 });
+    const tail = new THREE.MeshStandardMaterial({ color: '#8b0000', emissive: new THREE.Color(1.6, 0.05, 0.05), emissiveIntensity: 1, roughness: 0.2 });
+    for (const z of [-1, 1]) {
+      const h = this.mesh(new THREE.BoxGeometry(0.08, 0.1, 0.36), head, c); h.position.set(front - 0.03, belt - 0.2, z * (W / 2 - 0.28)); h.rotation.y = z * -0.25;
+      const tl = this.mesh(new THREE.BoxGeometry(0.06, 0.12, 0.38), tail, c); tl.position.set(rear - 0.03, belt - 0.15, z * (W / 2 - 0.25));
+      const mir = this.mesh(new THREE.BoxGeometry(0.16, 0.1, 0.14), paint, c); mir.position.set(ws - 0.08, belt + 0.06, z * (W / 2 + 0.03));
+      for (const x of [bx + 0.35, bx - 0.55]) { const hd = this.mesh(new THREE.BoxGeometry(0.16, 0.03, 0.02), chrome, c); hd.position.set(x, belt - 0.12, z * (W / 2 + 0.005)); }
+      for (const x of (suv ? [ws + 0.05, bx, rt + 0.52] : [ws + 0.05, bx, rb + 0.05])) { // lignes des portières
+        const dl = this.mesh(new THREE.BoxGeometry(0.012, belt - sill - 0.08, 0.012), dark, c); dl.position.set(x, (belt + sill) / 2 + 0.02, z * (W / 2 + 0.001));
+      }
+      const sk = this.mesh(new THREE.BoxGeometry(2 * wb - 2 * ar, 0.1, 0.06), dark, c); sk.position.set(0, sill + 0.03, z * (W / 2 - 0.02)); // bas de caisse
+    }
+    const grille = this.mesh(new THREE.BoxGeometry(0.05, 0.16, W * 0.5), dark, c); grille.position.set(front + 0.01, sill + 0.32, 0);
+    for (let k = 0; k < 3; k++) { const gl = this.mesh(new THREE.BoxGeometry(0.06, 0.012, W * 0.5), chrome, c); gl.position.set(front + 0.02, sill + 0.27 + k * 0.05, 0); }
+    for (const x of [front + 0.03, rear - 0.03]) {
+      const bp = this.mesh(new THREE.BoxGeometry(0.08, 0.12, W - 0.1), dark, c); bp.position.set(x, sill + 0.08, 0);
+      const pl = this.mesh(new THREE.BoxGeometry(0.02, 0.11, 0.42), new THREE.MeshStandardMaterial({ color: '#f5f5f5', roughness: 0.5 }), c); pl.position.set(x + Math.sign(x) * 0.04, sill + 0.17, 0);
+    }
+    this.mesh(new THREE.BoxGeometry(2 * wb + 0.6, 0.18, W - 0.3), dark, c).position.set(0, sill + 0.02, 0); // dessous
+    if (type === 'taxi') {
+      const sign = this.mesh(new THREE.BoxGeometry(0.5, 0.16, 0.22), new THREE.MeshStandardMaterial({ color: '#fff8d0', emissive: new THREE.Color(1.5, 1.3, 0.6), emissiveIntensity: 1 }), c);
+      sign.position.set((wt + rt) / 2, roof + 0.06, 0);
+      for (const z of [-1, 1]) { const ch = this.mesh(new THREE.BoxGeometry(1.6, 0.08, 0.01), dark, c); ch.position.set(0, belt - 0.3, z * (W / 2 + 0.002)); }
+    }
+    if (suv) for (const z of [-1, 1]) { const rr = this.mesh(new THREE.BoxGeometry(1.5, 0.04, 0.05), chrome, c); rr.position.set((wt + rt) / 2, roof + 0.02, z * (W / 2 - 0.3)); }
+    c.userData.wheels = wheels;
+    return c;
+  }
+
   // ---------- objets des effets ----------
   buildFx() {
     const S = this.scene;
@@ -608,31 +725,10 @@ class World3D {
     this.mesh(new THREE.BoxGeometry(1.8, 0.15, 6), white, pl).position.set(-7.5, 0.4, 0);
     for (const z of [-4, 4]) { const e = this.mesh(new THREE.CylinderGeometry(0.55, 0.5, 2, 14), this.std('#90a4ae', { metalness: 0.6, roughness: 0.3 }), pl); e.rotation.z = Math.PI / 2; e.position.set(0.8, -1, z); }
     this.plane = pl; S.add(pl);
-    // voitures
+    // voitures (modèles détaillés : berline, citadine, SUV, taxi)
     this.cars = [];
-    const carColors = ['#b71c1c', '#f9a825', '#0d47a1', '#1b5e20', '#eceff1', '#4a148c'];
-    const wheelG = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 18); wheelG.rotateX(Math.PI / 2);
-    const rimG = new THREE.CylinderGeometry(0.2, 0.2, 0.28, 12); rimG.rotateX(Math.PI / 2);
-    const tyre = this.std('#151515', { roughness: 0.9 }), rim = this.std('#bdbdbd', { metalness: 0.8, roughness: 0.25 });
-    const glass = new THREE.MeshPhysicalMaterial({ color: '#1c2a38', roughness: 0.05, metalness: 0.2, clearcoat: 1 });
-    const lightM = this.std('#fff8e1', { emissive: new THREE.Color(3, 2.8, 2.2), emissiveIntensity: 1 });
-    const tailM = this.std('#b71c1c', { emissive: new THREE.Color(2, 0.1, 0.1), emissiveIntensity: 1 });
-    for (let i = 0; i < 6; i++) {
-      const c = new THREE.Group();
-      const body = new THREE.MeshPhysicalMaterial({ color: carColors[i], roughness: 0.3, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 });
-      const lower = this.mesh(new THREE.CapsuleGeometry(0.42, 2.9, 6, 12), body, c); lower.rotation.z = Math.PI / 2; lower.scale.set(1, 1, 2.0); lower.position.y = 0.72;
-      const cab = this.mesh(new THREE.CapsuleGeometry(0.38, 1.4, 6, 12), body, c); cab.rotation.z = Math.PI / 2; cab.scale.set(1, 1, 1.95); cab.position.set(-0.2, 1.22, 0);
-      const gl = this.mesh(new THREE.CapsuleGeometry(0.33, 1.3, 6, 12), glass, c); gl.rotation.z = Math.PI / 2; gl.scale.set(1, 1, 2.05); gl.position.set(-0.2, 1.25, 0);
-      for (const z of [-0.55, 0.55]) { this.mesh(new THREE.SphereGeometry(0.1, 10, 8), lightM, c).position.set(1.86, 0.8, z); this.mesh(new THREE.BoxGeometry(0.05, 0.12, 0.3), tailM, c).position.set(-1.86, 0.85, z); }
-      const wheels = [];
-      for (const [x, z] of [[-1.15, 0.78], [1.15, 0.78], [-1.15, -0.78], [1.15, -0.78]]) {
-        const w = new THREE.Group(); w.position.set(x, 0.36, z); c.add(w);
-        this.mesh(wheelG, tyre, w); this.mesh(rimG, rim, w);
-        wheels.push(w);
-      }
-      c.userData.wheels = wheels;
-      S.add(c); this.cars.push(c);
-    }
+    const models = [['sedan', '#9e1b1b'], ['taxi', '#f2c200'], ['suv', '#1d3557'], ['hatch', '#2f5d3a'], ['sedan', '#d9dde2'], ['suv', '#2b2b2e']];
+    models.forEach(([type, color]) => { const c = this.carModel(type, color); S.add(c); this.cars.push(c); });
     // feu de camp
     const fire = new THREE.Group(); fire.position.set(0, 0, 0.3); S.add(fire);
     const logM = this.std('#ffffff', { map: Tex.bark() });
@@ -1058,7 +1154,7 @@ class World3D {
       c.visible = !!carMode && i < 5;
       if (!c.visible) return;
       const lane = i % 2 ? -7.2 : -4.2, dir = i % 2 ? -1 : 1;
-      const x = ((R(i) * 80 + dir * t * 7) % 80 + 80) % 80 - 40;
+      const x = ((R(i) * 50 + i * 9 + dir * t * 7) % 50 + 50) % 50 - 25;
       if (carMode === 'drive') {
         c.position.set(x, 0, lane); c.rotation.set(0, dir > 0 ? 0 : Math.PI, 0);
         for (const w of c.userData.wheels) w.rotation.z = -t * 18;
