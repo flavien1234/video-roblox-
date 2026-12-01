@@ -53,7 +53,7 @@ puis colle le JSON obtenu dans la zone d'import.
 | --- | --- |
 | `js/vendor/three.min.js` | Moteur 3D Three.js (r149, licence MIT) |
 | `js/catalog.js` | Liste des décors / actions / effets + effets 2D par-dessus l'image |
-| `js/three/character3d.js` | Personnages humains 3D articulés (visages, coiffures, couleurs de peau variées) |
+| `js/three/character3d.js` | Personnages humains 3D à silhouette fine et formes lisses (visages, coiffures, peaux variées) |
 | `js/three/poses.js` | Animations : marche, course, sauts, chutes, étouffement, danse... |
 | `js/three/world3d.js` | Décors 3D, rendu HDR + halo, caméra, particules (tsunami, météorites, feu...) |
 | `js/three/textures.js` | Textures générées (visages, fenêtres, planète...) |
