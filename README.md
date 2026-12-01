@@ -1,8 +1,10 @@
 # Et si... ? — Studio vidéo TikTok
 
-Une appli web pour créer des vidéos verticales (1080×1920) du type
-**« Qu'est-ce qui se passerait si... ? »** avec des personnages en blocs
-façon jeu de construction, des sous-titres animés mot par mot, de la musique et des bruitages.
+Une appli web pour créer des vidéos verticales (1080×1920) **en 3D** du type
+**« Qu'est-ce qui se passerait si... ? »** avec des personnages en blocs articulés
+(marche, course, sauts, chutes réalistes), une caméra cinéma, des effets 3D
+(particules, lumières, ombres), des sous-titres animés mot par mot, de la musique et des bruitages.
+Les scénarios fournis durent **plus d'une minute**.
 
 Exemple : *« Qu'est-ce qui se passerait s'il n'y avait plus d'air sur Terre pendant 10 secondes ? »*
 → ciel noir, silence total, oiseaux qui tombent, océans qui bouillent, tempête au retour de l'air...
@@ -27,8 +29,11 @@ puis ouvrir l'adresse donnée.
    - **Personnages** : se promènent, paniquent, étouffent, flottent, sont projetés, gèlent, dansent…
    - **Effets** : oiseaux qui tombent, eau qui bout, tsunami, météorites, vent, silence, immeubles qui s'effondrent…
 3. Appuie sur ▶ (ou Espace) pour l'aperçu. Clique sur le bouton d'une scène pour y aller directement.
-4. **Exporter la vidéo** : la vidéo est enregistrée en temps réel (MP4 sur Chrome récent, sinon WebM),
+4. Le compteur ⏱ à côté de « Scènes » devient vert au-delà d'une minute. Le bouton
+   **Passer à 1 min+** rallonge automatiquement les scènes.
+5. **Exporter la vidéo** : la vidéo est enregistrée en temps réel (MP4 sur Chrome récent, sinon WebM),
    puis un bouton de téléchargement apparaît. Garde l'onglet visible pendant l'export.
+   Si l'aperçu saccade, choisis la **Qualité 3D** « Moyenne » ou « Rapide ».
 
 ### La voix
 
@@ -45,8 +50,12 @@ puis colle le JSON obtenu dans la zone d'import.
 
 | Fichier | Rôle |
 | --- | --- |
-| `js/characters.js` | Dessin des personnages en blocs et de leurs expressions |
-| `js/world.js` | Décors, actions des personnages, effets spéciaux |
+| `js/vendor/three.min.js` | Moteur 3D Three.js (r149, licence MIT) |
+| `js/catalog.js` | Liste des décors / actions / effets + effets 2D par-dessus l'image |
+| `js/three/character3d.js` | Personnages 3D articulés (épaules, coudes, hanches, genoux) |
+| `js/three/poses.js` | Animations : marche, course, sauts, chutes, étouffement, danse... |
+| `js/three/world3d.js` | Décors 3D, lumières, caméra, effets (tsunami, météorites, feu...) |
+| `js/three/textures.js` | Textures générées (visages, fenêtres, planète...) |
 | `js/scenarios.js` | Scénarios prêts à l'emploi |
 | `js/player.js` | Timeline, sous-titres, intro / fin, lecture |
 | `js/audio.js` | Musique et bruitages générés (Web Audio) |

@@ -7,7 +7,7 @@
   const STORE = 'etsi-studio-project';
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  const blankScene = () => ({ label: '', text: '', dur: 4, bg: 'city', sky: 'day', action: 'idle', count: 5, emoji: '', fx: [] });
+  const blankScene = () => ({ label: '', text: '', dur: 4.5, bg: 'city', sky: 'day', action: 'idle', count: 5, emoji: '', fx: [] });
 
   function fromPreset(p) {
     return { question: p.question, scenes: clone(p.scenes), settings: { ...DEFAULT_SETTINGS } };
@@ -78,6 +78,28 @@
     });
   }
   $('#outro-text').addEventListener('input', (e) => { project.settings.outroText = e.target.value; changed(); });
+  $('#opt-quality').addEventListener('change', (e) => {
+    project.settings.quality = e.target.value;
+    player.setQuality(e.target.value);
+    save();
+  });
+
+  // ---------- durée : au moins 1 minute ----------
+  const MIN_DUR = 62;
+  $('#btn-stretch').addEventListener('click', () => {
+    const extra = player.total - project.scenes.reduce((n, sc) => n + sc.dur, 0); // intro + fin
+    const target = MIN_DUR + 3 - extra;
+    let sum = project.scenes.reduce((n, sc) => n + sc.dur, 0);
+    if (player.total >= MIN_DUR) return toast('La vidéo dure déjà plus d\'une minute 👍');
+    const maxPossible = project.scenes.length * 8;
+    if (maxPossible < target) {
+      toast(`Ajoute des scènes : il en faut au moins ${Math.ceil(target / 8)} pour dépasser 1 min`);
+    }
+    const f = Math.min(target, maxPossible) / sum;
+    project.scenes.forEach((sc) => { sc.dur = Math.min(8, Math.round(sc.dur * f * 2) / 2); });
+    renderScenes(); changed();
+    if (player.total >= MIN_DUR) toast(`Vidéo rallongée : ${Math.round(player.total)} s`);
+  });
 
   // ---------- éditeur de scènes ----------
   const list = $('#scenes');
@@ -166,6 +188,10 @@
     player.setProject(project);
     updateTime(player.T);
     $('#dur-hint').textContent = Math.ceil(player.total);
+    const td = $('#total-dur');
+    td.textContent = `⏱ ${fmt(player.total)}`;
+    td.className = 'pill ' + (player.total >= MIN_DUR ? 'ok' : 'warn');
+    td.title = player.total >= MIN_DUR ? 'Plus d\'une minute : parfait pour TikTok' : 'Moins d\'une minute : ajoute des scènes ou clique sur « Passer à 1 min+ »';
     save();
   }
 
@@ -173,6 +199,8 @@
     q.value = project.question;
     for (const [k, sel] of Object.entries(opts)) $(sel).checked = !!project.settings[k];
     $('#outro-text').value = project.settings.outroText || '';
+    $('#opt-quality').value = project.settings.quality || 'high';
+    player.setQuality(project.settings.quality || 'high');
     renderScenes();
     changed();
   }
@@ -329,8 +357,9 @@ Réponds UNIQUEMENT avec du JSON valide, sans texte autour, au format :
 }
 
 Règles :
-- 7 à 12 scènes. "text" : 20 mots maximum. "label" : le moment (ex : "0 s", "3 s", "1 jour", "Après").
-- "dur" : durée en secondes (3 à 5).
+- 13 à 16 scènes, pour une vidéo de PLUS D'UNE MINUTE (total des "dur" ≥ 60 secondes).
+- "text" : 25 mots maximum. "label" : le moment (ex : "0 s", "3 s", "1 jour", "Après").
+- "dur" : durée en secondes (4 à 6).
 - "bg" parmi : ${list(World.BACKGROUNDS)}
 - "sky" parmi : day, sunset, night, black, storm, red, green, space — ou une transition comme "day>black".
 - "action" (ce que font les personnages) parmi : ${list(World.ACTIONS)}

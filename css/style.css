@@ -125,3 +125,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   .stage { width: min(100%, calc(70vh * 0.5625)); }
   .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.quality { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.quality select { width: auto; flex: 1; padding: 6px 8px; }
+.pill.ok { color: #69f0ae; border-color: #2e7d32; }
+.pill.warn { color: #ffab40; border-color: #e65100; }

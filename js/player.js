@@ -14,6 +14,12 @@ class Player {
     this.onEnd = null;
     this.onSceneChange = null;
     this._loop = this._loop.bind(this);
+    this.world3d = new World3D(World.W, World.H);
+  }
+
+  setQuality(q) {
+    this.world3d.setQuality(q);
+    if (!this.playing) this.render();
   }
 
   setProject(project) {
@@ -116,14 +122,21 @@ class Player {
     const W = World.W, H = World.H;
     ctx.save();
     ctx.clearRect(0, 0, W, H);
-    World.drawScene(ctx, scene, t);
+    const info = this.world3d.render(scene, t);
+    ctx.drawImage(this.world3d.canvas, 0, 0, W, H);
+    if (info.underwater > 0) {
+      ctx.fillStyle = `rgba(10,60,140,${0.8 * info.underwater})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    World.overlay(ctx, scene, t);
+    World.drawMarks(ctx, info.marks, t);
     if (scene.kind === 'intro') this.drawIntro(ctx, t, scene);
     else if (scene.kind === 'outro') this.drawOutro(ctx, t, scene);
     else {
       this.drawHeader(ctx);
       this.drawLabel(ctx, scene, t);
       this.drawEmoji(ctx, scene, t);
-      this.drawCaption(ctx, scene.text || '', t, scene.dur, 1010, { anchor: 'top' });
+      this.drawCaption(ctx, scene.text || '', t, scene.dur, 905, { anchor: 'top', size: 62 });
     }
     this.drawProgress(ctx);
     ctx.restore();
@@ -212,10 +225,10 @@ class Player {
     if (k <= 0) return;
     const s = World.ease(k) + Math.sin(k * Math.PI) * 0.3;
     ctx.save();
-    ctx.translate(World.W / 2, 820 + Math.sin(t * 3) * 14);
+    ctx.translate(World.W / 2, 730 + Math.sin(t * 3) * 12);
     ctx.rotate(Math.sin(t * 2.5) * 0.08);
     ctx.scale(s, s);
-    ctx.font = '190px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.font = '160px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 30;
     ctx.fillText(scene.emoji, 0, 0);

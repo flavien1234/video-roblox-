@@ -36,8 +36,11 @@
       </div>
 
       <div class="scenes-head">
-        <h2>Scènes <span id="scene-count" class="pill"></span></h2>
-        <button id="btn-add" class="primary">+ Ajouter une scène</button>
+        <h2>Scènes <span id="scene-count" class="pill"></span> <span id="total-dur" class="pill"></span></h2>
+        <div class="row">
+          <button id="btn-stretch" class="ghost" title="Rallonge les scènes pour que la vidéo dure au moins 1 minute">⏱ Passer à 1 min+</button>
+          <button id="btn-add" class="primary">+ Ajouter une scène</button>
+        </div>
       </div>
       <div id="scenes"></div>
 
@@ -73,8 +76,15 @@
       </div>
       <div class="card export">
         <button id="btn-record" class="record">⬤ Exporter la vidéo</button>
+        <label class="quality">Qualité 3D
+          <select id="opt-quality">
+            <option value="high">Haute (1080p, ombres)</option>
+            <option value="medium">Moyenne (plus fluide)</option>
+            <option value="fast">Rapide (PC lent)</option>
+          </select>
+        </label>
         <label class="mic"><input type="checkbox" id="opt-mic"> 🎙️ Enregistrer ma voix au micro pendant l'export</label>
-        <p class="hint">L'export se fait en temps réel (<span id="dur-hint">0</span> s). Garde cet onglet visible jusqu'à la fin.</p>
+        <p class="hint">L'export se fait en temps réel (<span id="dur-hint">0</span> s). Garde cet onglet visible jusqu'à la fin. Si l'aperçu saccade, baisse la qualité.</p>
         <div id="download" class="download" hidden></div>
         <button id="btn-copy-script" class="ghost small">📋 Copier le texte (pour la voix TikTok)</button>
       </div>
@@ -111,8 +121,12 @@
 
   <div id="toast" class="toast" hidden></div>
 
-  <script src="js/characters.js"></script>
-  <script src="js/world.js"></script>
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/three/textures.js"></script>
+  <script src="js/three/character3d.js"></script>
+  <script src="js/three/poses.js"></script>
+  <script src="js/three/world3d.js"></script>
   <script src="js/scenarios.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/player.js"></script>
