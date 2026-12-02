@@ -120,6 +120,12 @@ class AudioEngine {
       case 'fall': this.tone('square', 900, t, 1.0, 0.12, B, 120); break;
       case 'cold': this.tone('sine', 2093, t, 1.2, 0.12, B, 1900); this.tone('sine', 2637, t + 0.1, 1.2, 0.08, B); break;
       case 'bubble': for (let k = 0; k < 5; k++) this.tone('sine', 300 + Math.random() * 400, t + k * 0.12, 0.1, 0.25, B, 900); break;
+      case 'quack': for (let k = 0; k < 2; k++) { this.tone('square', 620, t + k * 0.28, 0.18, 0.12, B, 380); this.noiseHit(t + k * 0.28, 0.15, 0.08, 'bandpass', 900, B); } break;
+      case 'moo': this.tone('sawtooth', 190, t, 1.1, 0.16, B, 120); this.tone('sawtooth', 192, t + 0.02, 1.1, 0.1, B, 118); break;
+      case 'coo': for (let k = 0; k < 3; k++) this.tone('sine', 330, t + k * 0.22, 0.2, 0.25, B, 250); break;
+      case 'ufo': for (let k = 0; k < 8; k++) this.tone('sine', 700 + (k % 2) * 300, t + k * 0.09, 0.1, 0.12, B); break;
+      case 'boing': this.tone('sine', 180, t, 0.45, 0.4, B, 620); break;
+      case 'bloop': this.tone('sine', 900, t, 0.25, 0.3, B, 200); break;
       case 'party': [72, 76, 79, 84].forEach((m, k) => this.tone('square', 440 * Math.pow(2, (m - 69) / 12), t + k * 0.09, 0.2, 0.12, B)); break;
     }
   }
@@ -139,6 +145,13 @@ class AudioEngine {
     if (has('ice') || has('snow')) this.sfx('cold');
     if (scene.action === 'fall' || has('birds_fall')) this.sfx('fall');
     if (scene.action === 'cheer' || scene.action === 'dance') this.sfx('party');
+    if (has('duck')) this.sfx('quack');
+    if (has('cow_rain')) { this.sfx('moo'); setTimeout(() => this.sfx('boom'), 900); }
+    if (has('giant_pigeon')) this.sfx('coo');
+    if (has('croissant_ufo')) this.sfx('ufo');
+    if (has('baguette_rain')) [0, 350, 700, 1100].forEach((d) => setTimeout(() => this.sfx('boing'), d));
+    if (has('shark') || has('shark_jump')) this.sfx('bloop');
+    if (has('disco') || scene.action === 'spin' || scene.action === 'tpose') this.sfx('party');
     if (scene.emoji) setTimeout(() => this.sfx('pop'), 250);
   }
 }

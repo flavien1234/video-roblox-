@@ -14,6 +14,8 @@ const Char3D = (() => {
       skin: SKINS[i % n], shirt: SHIRTS[(i * 3) % n], pants: PANTS[(i * 7 + 1) % n],
       hair: HAIRS[(i * 3 + 1) % n], style: STYLES[i % n], iris: IRIS[i % n],
       longSleeves: i % 3 !== 2, shorts: i % 5 === 2, shoes: ['#f5f5f5', '#212121', '#6d4c41', '#eeeeee'][i % 4],
+      outfit: ['tee', 'hoodie', 'stripes', 'tee', 'hoodie', 'logo', 'tee', 'stripes', 'hoodie', 'logo'][i % n],
+      glasses: i % 4 === 1, backpack: i % 3 === 0, skirt: i % 5 === 4,
       hat: SHIRTS[(i + 5) % n], height: 0.96 + World.rnd(i + 77) * 0.1, build: 0.93 + World.rnd(i + 78) * 0.14,
     };
   }
@@ -55,7 +57,11 @@ const Char3D = (() => {
   function build(i) {
     const L = look(i);
     const M = {
-      skin: mat(L.skin, 0.6), shirt: mat(L.shirt, 0.85), pants: mat(L.pants, 0.9), shoes: mat(L.shoes, 0.6),
+      skin: new THREE.MeshPhysicalMaterial({ color: L.skin, roughness: 0.55, sheen: 0.4, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffd9c4') }),
+      shirt: new THREE.MeshPhysicalMaterial({ color: L.shirt, roughness: 0.88, sheen: 1, sheenRoughness: 0.6, sheenColor: new THREE.Color(L.shirt).lerp(new THREE.Color('#ffffff'), 0.5),
+        map: L.outfit === 'stripes' ? Tex.stripesShirt() : L.outfit === 'logo' ? Tex.logoShirt(i) : null }),
+      pants: new THREE.MeshPhysicalMaterial({ color: L.pants, roughness: 0.9, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(L.pants).lerp(new THREE.Color('#ffffff'), 0.4), map: L.skirt ? null : Tex.denim() }),
+      shoes: mat(L.shoes, 0.6),
       hair: mat(L.hair, 0.65), hat: mat(L.hat, 0.8), sole: mat('#d9d9d9', 0.8), belt: mat('#2b2420', 0.5),
       face: new THREE.MeshStandardMaterial({ map: Tex.face('smile', L.iris), transparent: true, roughness: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
     };
@@ -75,6 +81,17 @@ const Char3D = (() => {
     const spine = joint(hips, 0, 0.06, 0, 'YXZ');
     part(spine, lathe('torso', [[0.001, -0.02], [0.162, 0.0], [0.152, 0.12], [0.158, 0.24], [0.175, 0.36], [0.17, 0.45], [0.13, 0.52], [0.06, 0.56], [0.001, 0.565]]), M.shirt, [0, 0, 0], [1.16, 1, 0.7]);
 
+    // col
+    part(spine, new THREE.TorusGeometry(0.062, 0.016, 8, 24), M.shirt, [0, 0.545, 0.005], [1.05, 1, 0.85], [Math.PI / 2, 0, 0]);
+    if (L.outfit === 'hoodie') {
+      const hood = part(spine, new THREE.SphereGeometry(0.12, 20, 14, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.55), M.shirt, [0, 0.52, -0.075], [1.05, 0.75, 0.8], [-0.5, 0, 0]);
+      hood.material = M.shirt;
+      part(spine, new THREE.BoxGeometry(0.2, 0.09, 0.02), M.shirt, [0, 0.12, 0.112], [1, 1, 1], [-0.05, 0, 0]); // poche kangourou
+    }
+    if (L.backpack) {
+      part(spine, capsule(0.1, 0.16), mat(['#263238', '#c62828', '#1565c0', '#f9a825'][i % 4], 0.8), [0, 0.3, -0.16], [1.3, 1, 0.55]);
+      for (const sx of [-0.09, 0.09]) part(spine, new THREE.TorusGeometry(0.13, 0.012, 6, 16, Math.PI), mat('#1d1d1d', 0.7), [sx, 0.32, -0.02], [1, 1.25, 1.05], [0, Math.PI / 2, 0]);
+    }
     const neck = joint(spine, 0, 0.55, 0, 'YXZ');
     part(neck, limb(0.045, 0.052, 0.11), M.skin, [0, 0.11, 0]);
     const head = part(neck, sphere(HEAD_R), M.skin, [0, 0.19, 0.005], [0.9, 1.12, 0.98]);
@@ -85,13 +102,19 @@ const Char3D = (() => {
     part(head, sphere(0.017), M.skin, [0, -0.012, HEAD_R * 0.97], [0.9, 1.3, 1]); // nez
     for (const s of [-1, 1]) part(head, sphere(0.024), M.skin, [s * HEAD_R * 0.95, -0.005, -0.005], [0.45, 1, 0.75]); // oreilles
 
+    if (L.glasses) {
+      const fr = mat('#1b1b1b', 0.35);
+      for (const sx of [-1, 1]) part(head, new THREE.TorusGeometry(0.026, 0.004, 6, 18), fr, [sx * 0.04, 0.005, HEAD_R * 0.97]);
+      part(head, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 5), fr, [0, 0.01, HEAD_R * 1.0], [1, 1, 1], [0, 0, Math.PI / 2]);
+    }
     // cheveux / chapeaux
     const hairCap = (sc = 1.06, theta = 1.35, tilt = -0.28) => part(head, new THREE.SphereGeometry(HEAD_R * sc, 28, 16, 0, Math.PI * 2, 0, theta), M.hair, [0, 0.004, -0.008], [1, 1, 1], [tilt, 0, 0]);
     switch (L.style) {
-      case 'short': hairCap(1.07, 1.3); break;
+      case 'short': hairCap(1.07, 1.3); part(head, sphere(HEAD_R * 0.85), M.hair, [0.01, 0.075, 0.04], [1.05, 0.38, 0.75], [0.25, 0, -0.15]); break;
       case 'buzz': hairCap(1.025, 1.2); break;
       case 'long':
         hairCap(1.08, 1.5);
+        part(head, sphere(HEAD_R * 0.85), M.hair, [-0.01, 0.075, 0.045], [1.08, 0.36, 0.72], [0.3, 0, 0.18]);
         part(head, capsule(0.075, 0.16), M.hair, [0, -0.09, -0.055], [1.3, 1, 0.55]);
         break;
       case 'ponytail':
@@ -127,8 +150,12 @@ const Char3D = (() => {
       part(el, sphere(0.046), sleeve);
       part(el, limb(0.045, 0.036, 0.27), sleeve, [0, 0, 0]);
       if (L.longSleeves) part(el, limb(0.034, 0.033, 0.03), M.skin, [0, -0.26, 0]);
-      const hand = part(el, capsule(0.03, 0.06), M.skin, [0, -0.33, 0.004], [1.3, 1, 0.7]);
-      part(hand, capsule(0.012, 0.03), M.skin, [-side * 0.035, 0.02, 0.018], [1, 1, 1], [0, 0, side * 0.5]); // pouce
+      const hand = part(el, capsule(0.028, 0.035), M.skin, [0, -0.3, 0.004], [1.35, 1, 0.62]); // paume
+      for (let f = 0; f < 4; f++) { // doigts légèrement repliés
+        const fg = part(hand, capsule(0.0085, 0.045 - Math.abs(f - 1.5) * 0.006), M.skin, [(f - 1.5) * 0.0145, -0.06, 0.006], [1, 1, 1], [-0.35, 0, 0]);
+        fg.castShadow = false;
+      }
+      part(hand, capsule(0.01, 0.03), M.skin, [-side * 0.036, -0.01, 0.02], [1, 1, 1], [0.3, 0, side * 0.6]); // pouce
       return { sh, el };
     };
     const aL = arm(-1), aR = arm(1);
@@ -139,14 +166,17 @@ const Char3D = (() => {
       part(hp, sphere(0.088), M.pants, [0, -0.01, 0]);
       part(hp, limb(0.088, 0.064, THIGH), M.pants, [0, 0, 0]);
       const kn = joint(hp, 0, -THIGH, 0);
-      part(kn, sphere(0.064), L.shorts ? M.skin : M.pants);
-      part(kn, limb(0.063, 0.046, SHIN), L.shorts ? M.skin : M.pants, [0, 0, 0]);
-      if (L.shorts) part(hp, limb(0.094, 0.084, 0.26), M.pants, [0, -0.005, 0]);
+      const bare = L.shorts || L.skirt;
+      part(kn, sphere(0.064), bare ? M.skin : M.pants);
+      part(kn, limb(0.063, 0.046, SHIN), bare ? M.skin : M.pants, [0, 0, 0]);
+      if (L.shorts && !L.skirt) part(hp, limb(0.094, 0.084, 0.26), M.pants, [0, -0.005, 0]);
+      for (let l = 0; l < 3; l++) part(kn, new THREE.BoxGeometry(0.05, 0.006, 0.008), mat('#fafafa'), [0, -SHIN - 0.0 + 0.01, 0.075 + l * 0.025], [1, 1, 1], [0.5, 0, 0]).castShadow = false;
       part(kn, capsule(0.05, 0.14), M.shoes, [0, -SHIN - 0.035, 0.045], [1.05, 0.85, 1], [Math.PI / 2, 0, 0]);
       part(kn, new THREE.BoxGeometry(0.1, 0.02, 0.24), M.sole, [0, -SHIN - 0.072, 0.045]);
       return { hp, kn };
     };
     const lL = leg(-1), lR = leg(1);
+    if (L.skirt) part(hips, lathe('skirt', [[0.001, 0.08], [0.165, 0.08], [0.19, -0.05], [0.25, -0.32], [0.001, -0.32]]), M.pants, [0, 0, 0], [1.1, 1, 0.85]);
 
     const ice = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.2, 0.8), new THREE.MeshPhysicalMaterial({
       color: '#cfefff', transparent: true, opacity: 0.4, roughness: 0.05, metalness: 0, clearcoat: 1, depthWrite: false,

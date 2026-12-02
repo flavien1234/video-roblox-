@@ -1,7 +1,7 @@
 // Scénarios prêts à l'emploi (chacun dure plus d'une minute avec l'intro et la fin).
 // Chaque scène : label (chrono affiché), text (sous-titre), dur (secondes), bg (décor), sky (ciel),
 // action (personnages), count (nb de personnages), emoji, fx (effets).
-const PRESETS = [
+const SCIENCE_PRESETS = [
   {
     id: 'air',
     question: "il n'y avait plus d'air sur Terre pendant 10 secondes ?",
@@ -114,10 +114,121 @@ const PRESETS = [
   },
 ];
 
+// Histoires absurdes façon « brainrot » : aucun sens, que du chaos.
+const BRAINROT_PRESETS = [
+  {
+    id: 'pigeon-roi',
+    question: 'un pigeon géant devenait le roi de la ville ?',
+    scenes: [
+      { label: '0 s', text: 'Une journée normale. Trop normale. Beaucoup TROP normale...', dur: 4.5, bg: 'city', sky: 'day', action: 'walk', count: 6, emoji: '🤨', fx: ['birds', 'cars', 'sun', 'animals'] },
+      { label: '3 s', text: 'Soudain, un pigeon de 40 mètres atterrit en plein centre-ville.', dur: 5, bg: 'city', sky: 'day', action: 'surprise', count: 6, emoji: '🐦', fx: ['giant_pigeon', 'shake'] },
+      { label: '5 s', text: "Il porte une couronne. Personne ne sait d'où elle vient. Personne ne demande.", dur: 5, bg: 'city', sky: 'day', action: 'lookup', count: 6, emoji: '👑', fx: ['giant_pigeon'] },
+      { label: '10 s', text: 'Première loi du Roi Pigeon : tout le monde doit marcher en faisant « rou rou ».', dur: 5, bg: 'city', sky: 'day', action: 'walk', count: 6, emoji: '📜', fx: ['giant_pigeon', 'animals'] },
+      { label: '1 min', text: 'Les pigeons normaux deviennent ministres. Ils ne servent à rien. Comme avant.', dur: 5, bg: 'city', sky: 'day', action: 'talk', count: 5, emoji: '🕴️', fx: ['animals', 'birds'] },
+      { label: '1 h', text: 'Deuxième loi : les miettes de pain deviennent la nouvelle monnaie officielle.', dur: 5, bg: 'city', sky: 'sunset', action: 'cheer', count: 6, emoji: '🥖', fx: ['baguette_rain', 'giant_pigeon'] },
+      { label: '3 h', text: 'Les boulangeries sont attaquées par des pigeons en costard.', dur: 4.5, bg: 'city', sky: 'sunset', action: 'panic', count: 6, emoji: '🚨', fx: ['birds', 'animals', 'shake'] },
+      { label: 'Jour 2', text: 'Le Roi Pigeon organise une soirée disco obligatoire. Dress code : T-pose.', dur: 5, bg: 'city', sky: 'night', action: 'tpose', count: 6, emoji: '🪩', fx: ['disco', 'giant_pigeon'] },
+      { label: 'Jour 2', text: 'À minuit, tout le monde se met à tourner. Personne ne sait arrêter.', dur: 5, bg: 'city', sky: 'night', action: 'spin', count: 6, emoji: '🌀', fx: ['disco'] },
+      { label: 'Jour 3', text: 'Il pleut des vaches. Le Roi Pigeon dit que c\'est normal. C\'est pas normal.', dur: 5, bg: 'country', sky: 'storm', action: 'panic', count: 5, emoji: '🐄', fx: ['cow_rain', 'rain'] },
+      { label: 'Jour 4', text: 'Fatigué, le Roi Pigeon décolle vers le soleil. On ne l\'a jamais revu.', dur: 5, bg: 'city', sky: 'sunset', action: 'lookup', count: 6, emoji: '☀️', fx: ['birds', 'sun'] },
+      { label: 'Après', text: "Sauf que depuis... chaque pigeon te regarde bizarrement. Fais attention.", dur: 5, bg: 'city', sky: 'day', action: 'cool', count: 4, emoji: '👀', fx: ['animals', 'bighead'] },
+    ],
+  },
+  {
+    id: 'requin-prof',
+    question: 'un requin en baskets devenait ton prof de sport ?',
+    scenes: [
+      { label: 'Lundi 8 h', text: "Premier cours de sport de l'année. Le prof est en retard.", dur: 4.5, bg: 'country', sky: 'day', action: 'talk', count: 6, emoji: '⏰', fx: ['sun', 'birds'] },
+      { label: '8 h 01', text: "Il arrive enfin. C'est un requin. Avec des baskets rouges.", dur: 5, bg: 'country', sky: 'day', action: 'surprise', count: 6, emoji: '🦈', fx: ['shark'] },
+      { label: '8 h 02', text: 'Personne ne pose de questions. Il a l\'air très, très motivé.', dur: 4.5, bg: 'country', sky: 'day', action: 'idle', count: 6, emoji: '😐', fx: ['shark'] },
+      { label: '8 h 05', text: 'Échauffement : 40 tours de terrain. Il dit juste « glou glou ».', dur: 5, bg: 'country', sky: 'day', action: 'panic', count: 6, emoji: '🏃', fx: ['shark'] },
+      { label: '8 h 20', text: 'Exercice suivant : sauter le plus haut possible. Il note sur 20.', dur: 5, bg: 'country', sky: 'day', action: 'jump', count: 6, emoji: '📋', fx: ['shark'] },
+      { label: '8 h 30', text: 'Il fait la démonstration... et s\'envole BEAUCOUP trop haut.', dur: 5, bg: 'country', sky: 'day', action: 'lookup', count: 6, emoji: '🚀', fx: ['shark_jump'] },
+      { label: '8 h 31', text: 'Il retombe dans la piscine. La piscine déborde jusqu\'en ville.', dur: 5, bg: 'city', sky: 'day', action: 'panic', count: 5, emoji: '🌊', fx: ['flood', 'shake'] },
+      { label: '9 h', text: 'Cours de natation obligatoire. En plein milieu de la rue.', dur: 4.5, bg: 'city', sky: 'day', action: 'float', count: 5, emoji: '🏊', fx: ['flood', 'shark'] },
+      { label: 'Midi', text: 'À la cantine, il mange TOUS les nuggets. Même ceux du futur.', dur: 5, bg: 'city', sky: 'day', action: 'surprise', count: 5, emoji: '🍗', fx: ['shark', 'bighead'] },
+      { label: '14 h', text: 'Il met 20/20 à tout le monde. Il a mangé les copies, donc personne ne peut vérifier.', dur: 5.5, bg: 'country', sky: 'day', action: 'cheer', count: 6, emoji: '💯', fx: ['shark', 'sun'] },
+      { label: '16 h', text: 'Pour fêter ça : boum dans le gymnase. Le requin danse mieux que tout le monde.', dur: 5, bg: 'city', sky: 'night', action: 'dance', count: 6, emoji: '🪩', fx: ['shark', 'disco'] },
+      { label: 'Mardi', text: 'Le lendemain, le nouveau prof de maths est un canard géant. Encore pire.', dur: 5, bg: 'ocean', sky: 'day', action: 'surprise', count: 5, emoji: '🦆', fx: ['duck', 'sun'] },
+    ],
+  },
+  {
+    id: 'baguettes',
+    question: 'il pleuvait des baguettes pendant 10 secondes ?',
+    scenes: [
+      { label: '0 s', text: 'Il fait beau. Tu vas tranquillement acheter du pain.', dur: 4.5, bg: 'city', sky: 'day', action: 'walk', count: 6, emoji: '🙂', fx: ['sun', 'cars', 'animals'] },
+      { label: '1 s', text: "PAF. Une baguette te tombe sur la tête. Puis une deuxième.", dur: 4.5, bg: 'city', sky: 'day', action: 'surprise', count: 6, emoji: '🥖', fx: ['baguette_rain', 'sun'] },
+      { label: '3 s', text: 'Il pleut des baguettes. Des milliers. Bien croustillantes.', dur: 5, bg: 'city', sky: 'day', action: 'panic', count: 6, emoji: '🌧️', fx: ['baguette_rain'] },
+      { label: '5 s', text: 'Les boulangers pleurent de joie. Les pigeons aussi.', dur: 4.5, bg: 'city', sky: 'day', action: 'cheer', count: 6, emoji: '😭', fx: ['baguette_rain', 'animals', 'birds'] },
+      { label: '7 s', text: "Quelqu'un ouvre un parapluie. Ça ne sert absolument à rien.", dur: 4.5, bg: 'city', sky: 'day', action: 'lookup', count: 5, emoji: '☂️', fx: ['baguette_rain'] },
+      { label: '10 s', text: "Ça s'arrête. Il y a des baguettes partout. Les gens font la T-pose de stress.", dur: 5, bg: 'city', sky: 'day', action: 'tpose', count: 6, emoji: '🧍', fx: ['baguette_rain'] },
+      { label: '1 h', text: 'La France entière fait des sandwichs géants. Record du monde.', dur: 5, bg: 'country', sky: 'day', action: 'cheer', count: 6, emoji: '🥪', fx: ['sun', 'animals'] },
+      { label: '1 jour', text: 'Les vaches, jalouses, décident de tomber du ciel elles aussi.', dur: 5, bg: 'country', sky: 'storm', action: 'panic', count: 5, emoji: '🐄', fx: ['cow_rain'] },
+      { label: '1 semaine', text: "Les baguettes deviennent dures comme du béton. On construit des maisons avec.", dur: 5, bg: 'city', sky: 'sunset', action: 'cool', count: 5, emoji: '🏠', fx: ['bighead'] },
+      { label: '1 mois', text: "Un croissant géant arrive de l'espace. Il est jaloux des baguettes.", dur: 5, bg: 'city', sky: 'night', action: 'lookup', count: 6, emoji: '🥐', fx: ['croissant_ufo', 'stars'] },
+      { label: '1 mois', text: 'Il aspire tout le monde avec un rayon beurré.', dur: 5, bg: 'city', sky: 'night', action: 'float', count: 5, emoji: '🛸', fx: ['croissant_ufo', 'stars'] },
+      { label: 'Fin', text: 'Finalement, il voulait juste un câlin. Tout le monde danse avec lui.', dur: 5, bg: 'city', sky: 'night', action: 'dance', count: 6, emoji: '🫂', fx: ['croissant_ufo', 'disco'] },
+    ],
+  },
+  {
+    id: 'croissant',
+    question: "un croissant géant venait de l'espace ?",
+    scenes: [
+      { label: '0 s', text: 'Une soirée calme. Trop calme. Même les étoiles sont bizarres.', dur: 5.5, bg: 'country', sky: 'night', action: 'idle', count: 5, emoji: '🌙', fx: ['stars', 'fire'] },
+      { label: '2 s', text: "Un croissant de 15 mètres apparaît dans le ciel. Il brille.", dur: 5, bg: 'country', sky: 'night', action: 'lookup', count: 5, emoji: '🥐', fx: ['croissant_ufo', 'stars'] },
+      { label: '4 s', text: 'Il fait un bruit de micro-ondes. Tout le monde a faim d\'un coup.', dur: 4.5, bg: 'country', sky: 'night', action: 'hot', count: 5, emoji: '😋', fx: ['croissant_ufo', 'stars'] },
+      { label: '6 s', text: 'Rayon tracteur au beurre ! Les gens commencent à flotter.', dur: 5, bg: 'country', sky: 'night', action: 'float', count: 5, emoji: '🧈', fx: ['croissant_ufo', 'stars', 'float_objects'] },
+      { label: '8 s', text: 'Il aspire aussi les vaches. Et le requin du prof de sport.', dur: 5, bg: 'country', sky: 'night', action: 'surprise', count: 4, emoji: '🦈', fx: ['croissant_ufo', 'shark', 'stars'] },
+      { label: '1 min', text: "À bord, tout est en pâte feuilletée. Même le capitaine.", dur: 5, bg: 'space', sky: 'space', action: 'float', count: 5, emoji: '🧑‍🚀', fx: ['earth'] },
+      { label: '2 min', text: "Le capitaine annonce : « Nous venons chercher... le pain au chocolat. »", dur: 5, bg: 'space', sky: 'space', action: 'surprise', count: 5, emoji: '🍫', fx: ['bighead'] },
+      { label: '3 min', text: 'Tout le monde crie « CHOCOLATINE ». Le vaisseau tremble de colère.', dur: 5, bg: 'space', sky: 'space', action: 'panic', count: 5, emoji: '😡', fx: ['shake', 'explosion'] },
+      { label: '4 min', text: 'Pour calmer tout le monde : soirée disco dans l\'espace.', dur: 5, bg: 'space', sky: 'space', action: 'dance', count: 5, emoji: '🪩', fx: ['disco', 'earth'] },
+      { label: '1 h', text: 'Le croissant nous redépose sur Terre. Il pleut des baguettes en cadeau.', dur: 5, bg: 'city', sky: 'day', action: 'cheer', count: 6, emoji: '🎁', fx: ['baguette_rain', 'sun'] },
+      { label: 'Fin', text: "Il repart. Mais il a laissé un message : « On revient pour les macarons. »", dur: 5.5, bg: 'city', sky: 'sunset', action: 'lookup', count: 6, emoji: '👽', fx: ['croissant_ufo', 'bighead'] },
+    ],
+  },
+  {
+    id: 'tpose',
+    question: 'tout le monde faisait la T-pose en même temps ?',
+    scenes: [
+      { label: '0 s', text: 'Lundi matin. Les gens vont au travail. Rien de spécial.', dur: 5.5, bg: 'city', sky: 'day', action: 'walk', count: 7, emoji: '💼', fx: ['cars', 'sun', 'birds'] },
+      { label: '1 s', text: 'Et là, sans raison, TOUT LE MONDE fait la T-pose.', dur: 5, bg: 'city', sky: 'day', action: 'tpose', count: 7, emoji: '🧍', fx: ['flash', 'sun'] },
+      { label: '3 s', text: 'Les bras sont bloqués. Impossible de les baisser. Même les chiens essaient.', dur: 5, bg: 'city', sky: 'day', action: 'tpose', count: 7, emoji: '🐕', fx: ['animals'] },
+      { label: '10 s', text: 'Les portes deviennent un problème. Personne ne passe à travers.', dur: 4.5, bg: 'city', sky: 'day', action: 'tpose', count: 6, emoji: '🚪', fx: ['bighead'] },
+      { label: '1 min', text: 'Quelqu\'un tourne un peu trop vite... et tout le monde se met à tourner.', dur: 5, bg: 'city', sky: 'day', action: 'spin', count: 7, emoji: '🌀', fx: ['wind'] },
+      { label: '2 min', text: 'Les gens qui tournent créent une tornade. Elle aspire les voitures.', dur: 5, bg: 'city', sky: 'storm', action: 'spin', count: 6, emoji: '🌪️', fx: ['wind', 'cars_fly', 'shake'] },
+      { label: '5 min', text: "La tornade est si forte qu'elle fait tomber des vaches de nulle part.", dur: 5, bg: 'country', sky: 'storm', action: 'panic', count: 5, emoji: '🐄', fx: ['cow_rain', 'wind'] },
+      { label: '1 h', text: "Un canard géant arrive pour tout régler. Il ne règle rien.", dur: 5, bg: 'ocean', sky: 'day', action: 'tpose', count: 5, emoji: '🦆', fx: ['duck'] },
+      { label: '2 h', text: 'Les scientifiques déclarent : « La T-pose est maintenant la position officielle. »', dur: 5.5, bg: 'city', sky: 'day', action: 'tpose', count: 6, emoji: '🧪', fx: ['bighead'] },
+      { label: 'Le soir', text: "Grande soirée disco en T-pose. C'est la meilleure soirée de l'histoire.", dur: 5, bg: 'city', sky: 'night', action: 'spin', count: 7, emoji: '🪩', fx: ['disco'] },
+      { label: 'Le lendemain', text: 'Tout revient à la normale. Sauf toi. Toi, tu tournes encore.', dur: 5, bg: 'city', sky: 'day', action: 'spin', count: 1, emoji: '😵‍💫', fx: ['sun'] },
+    ],
+  },
+  {
+    id: 'canard',
+    question: 'un canard en plastique géant débarquait à la plage ?',
+    scenes: [
+      { label: '0 s', text: "Journée parfaite à la plage. Le soleil, le sable, la crème solaire.", dur: 4.5, bg: 'ocean', sky: 'day', action: 'idle', count: 5, emoji: '🏖️', fx: ['sun', 'birds'] },
+      { label: '2 s', text: "Un canard en plastique de 10 mètres sort de l'eau. Il fait « coin ».", dur: 5, bg: 'ocean', sky: 'day', action: 'surprise', count: 5, emoji: '🦆', fx: ['duck', 'sun'] },
+      { label: '5 s', text: 'Il couine tellement fort que les vagues partent dans l\'autre sens.', dur: 5, bg: 'ocean', sky: 'day', action: 'panic', count: 5, emoji: '📢', fx: ['duck', 'shake'] },
+      { label: '10 s', text: 'Il regarde tout le monde. Il cligne des yeux. Il ne cligne pas des yeux.', dur: 5, bg: 'ocean', sky: 'day', action: 'cool', count: 5, emoji: '👁️', fx: ['duck', 'bighead'] },
+      { label: '1 min', text: "Il décide d'aller en ville. Il roule. Il ne sait pas marcher.", dur: 5, bg: 'city', sky: 'day', action: 'panic', count: 6, emoji: '🛞', fx: ['duck', 'cars'] },
+      { label: '2 min', text: 'Les pigeons le prennent pour leur nouveau roi. Le vrai roi pigeon arrive. Ambiance.', dur: 5.5, bg: 'city', sky: 'day', action: 'lookup', count: 6, emoji: '👑', fx: ['duck', 'giant_pigeon'] },
+      { label: '3 min', text: 'Bataille épique : coin-coin contre rou-rou. Il pleut des baguettes.', dur: 5, bg: 'city', sky: 'storm', action: 'panic', count: 6, emoji: '⚔️', fx: ['duck', 'giant_pigeon', 'baguette_rain'] },
+      { label: '4 min', text: 'Ils se rendent compte qu\'ils sont meilleurs amis. Tout le monde pleure.', dur: 5, bg: 'city', sky: 'sunset', action: 'cheer', count: 6, emoji: '🥹', fx: ['giant_pigeon'] },
+      { label: 'Le soir', text: 'Soirée disco pour fêter l\'amitié. Le requin en baskets est DJ.', dur: 5, bg: 'city', sky: 'night', action: 'dance', count: 6, emoji: '🎧', fx: ['disco', 'shark'] },
+      { label: 'Minuit', text: "Le canard retourne dans l'océan. Il laisse une seule plume. En plastique.", dur: 5, bg: 'ocean', sky: 'night', action: 'idle', count: 5, emoji: '🪶', fx: ['duck', 'moon', 'stars'] },
+      { label: 'Fin', text: "Et si tu prends un bain ce soir... vérifie bien la taille de ton canard.", dur: 5, bg: 'ocean', sky: 'night', action: 'surprise', count: 5, emoji: '🛁', fx: ['moon', 'stars', 'bighead'] },
+    ],
+  },
+];
+
+const PRESETS = [...BRAINROT_PRESETS, ...SCIENCE_PRESETS.map((p) => ({ ...p, group: 'science' }))];
+
 const DEFAULT_SETTINGS = {
   intro: true,
   outro: true,
-  outroText: 'Et toi, tu ferais quoi ? Dis-le en commentaire 👇',
+  outroText: 'Partie 2 ? Dis-le en commentaire 👇',
   music: true,
   sfx: true,
   voice: false,

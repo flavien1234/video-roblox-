@@ -139,9 +139,11 @@ const World = (() => {
   const ACTIONS = {
     idle: 'Tranquilles', walk: 'Se promènent', surprise: 'Surpris !', lookup: 'Regardent le ciel', panic: 'Paniquent (courent)', choke: 'Étouffent',
     float: 'Flottent', flyaway: 'Projetés au loin', fall: 'Tombent du ciel', ko: 'K.O. au sol', sleep: 'Dorment', jump: 'Sautent',
-    cheer: 'Font la fête', dance: 'Dansent', freeze: 'Gelés', hot: 'Ont trop chaud', cool: 'Stylés 😎', talk: 'Discutent', point: 'Montrent du doigt',
+    cheer: 'Font la fête', dance: 'Dansent', freeze: 'Gelés', hot: 'Ont trop chaud', cool: 'Stylés 😎', talk: 'Discutent', point: 'Montrent du doigt', tpose: 'T-pose', spin: 'Tournent comme des toupies',
   };
   const EFFECTS = {
+    giant_pigeon: 'Pigeon géant couronné', shark: 'Requin en baskets', shark_jump: 'Requin qui saute (très haut)', croissant_ufo: 'Croissant de l\'espace',
+    duck: 'Canard en plastique géant', disco: 'Boule disco', baguette_rain: 'Pluie de baguettes', cow_rain: 'Pluie de vaches', bighead: 'Grosses têtes',
     birds: 'Oiseaux', animals: 'Animaux (chien, pigeons)', birds_fall: 'Oiseaux qui tombent', plane: 'Avion', plane_fall: 'Avion qui tombe', cars: 'Voitures',
     cars_fly: 'Voitures projetées', cars_float: 'Voitures qui flottent', fire: 'Feu de camp', fire_out: 'Feu qui s\'éteint',
     float_objects: 'Objets qui flottent', sun: 'Soleil', sun_hot: 'Soleil brûlant', moon: 'Lune', moon_gone: 'Lune qui disparaît',

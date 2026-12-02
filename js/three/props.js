@@ -263,5 +263,144 @@ const Props = (() => {
     u.wlo.rotation.set(0, 0, b2); u.wro.rotation.set(0, 0, -b2);
   }
 
-  return { tree, bush, mountain, cow, animateCow, dog, animateDog, bird, flapBird };
+
+  // =================== objets absurdes (« brainrot ») ===================
+  function crown() {
+    const g = new THREE.Group();
+    const gold = std('#ffcc33', { metalness: 1, roughness: 0.25 });
+    mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.07, 20, 1, true), gold, g);
+    for (let k = 0; k < 6; k++) {
+      const a = k / 6 * Math.PI * 2;
+      const sp = mesh(new THREE.ConeGeometry(0.025, 0.08, 6), gold, g); sp.position.set(Math.cos(a) * 0.095, 0.07, Math.sin(a) * 0.095);
+      const gem = mesh(new THREE.SphereGeometry(0.013, 8, 6), std(['#e53935', '#1e88e5', '#43a047'][k % 3], { metalness: 0.3, roughness: 0.1 }), g); gem.position.set(Math.cos(a) * 0.1, 0.0, Math.sin(a) * 0.1);
+    }
+    return g;
+  }
+
+  // requin debout qui marche avec des baskets
+  function shark() {
+    const g = new THREE.Group();
+    // corps fuselé : gris dessus, blanc dessous (couleurs par sommet)
+    const pts = [[0.001, -1.05], [0.12, -0.95], [0.3, -0.6], [0.42, -0.1], [0.44, 0.3], [0.38, 0.7], [0.25, 1.0], [0.1, 1.18], [0.001, 1.22]].map(([r, y]) => new THREE.Vector2(r, y));
+    const bg = new THREE.LatheGeometry(pts, 36);
+    const p = bg.attributes.position, col = new Float32Array(p.count * 3), v = new THREE.Vector3();
+    const grey = new THREE.Color('#6f8597'), belly = new THREE.Color('#eef2f4'), c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const k = Math.min(1, Math.max(0, (v.z / 0.4 + 0.25) * 2.2)); // ventre vers l'avant (+z)
+      c.copy(grey).lerp(belly, k);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    bg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const skin = std('#ffffff', { vertexColors: true, roughness: 0.45, metalness: 0.05 });
+    const finM = std('#5f7486', { roughness: 0.5 });
+    const torso = new THREE.Group(); torso.position.y = 1.55; g.add(torso);
+    const body = mesh(bg, skin, torso); body.scale.set(1, 1, 0.85);
+    const dorsal = mesh(new THREE.ConeGeometry(0.22, 0.6, 3), finM, torso); dorsal.position.set(0, 0.35, -0.42); dorsal.rotation.x = -0.6; dorsal.scale.z = 0.25;
+    for (const s of [-1, 1]) {
+      const pf = mesh(new THREE.ConeGeometry(0.14, 0.55, 3), finM, torso); pf.position.set(s * 0.45, 0.05, 0.05); pf.rotation.z = s * 2.2; pf.scale.z = 0.25;
+      const eye = mesh(new THREE.SphereGeometry(0.045, 10, 8), std('#0b0b0b', { roughness: 0.1 }), torso); eye.position.set(s * 0.2, 0.78, 0.26);
+      const sh = mesh(new THREE.SphereGeometry(0.012, 6, 4), std('#ffffff'), torso); sh.position.set(s * 0.21, 0.8, 0.3);
+    }
+    const tail = mesh(new THREE.ConeGeometry(0.25, 0.5, 3), finM, torso); tail.position.set(0, -1.1, -0.15); tail.rotation.x = Math.PI + 0.5; tail.scale.z = 0.25;
+    // bouche et dents
+    const mouth = mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 20, Math.PI), std('#4a1515', { roughness: 0.6 }), torso);
+    mouth.position.set(0, 0.55, 0.3); mouth.rotation.set(0.3, 0, Math.PI);
+    for (let k = 0; k < 7; k++) { const a = Math.PI + 0.25 + k / 6 * (Math.PI - 0.5); const tooth = mesh(new THREE.ConeGeometry(0.018, 0.05, 5), std('#ffffff', { roughness: 0.3 }), torso); tooth.position.set(Math.cos(a) * 0.2, 0.55 + Math.sin(a) * 0.2 + 0.02, 0.34); tooth.rotation.z = Math.PI; }
+    // bandeau de sport
+    const band = mesh(new THREE.TorusGeometry(0.31, 0.04, 8, 28), std('#e53935', { roughness: 0.8 }), torso); band.position.y = 0.88; band.rotation.x = Math.PI / 2;
+    // jambes + baskets
+    const legM = std('#6f8597', { roughness: 0.5 }), sockM = std('#ffffff', { roughness: 0.8 });
+    const shoeM = std('#ff1744', { roughness: 0.4 }), soleM = std('#f5f5f5', { roughness: 0.6 });
+    const legs = [];
+    for (const s of [-1, 1]) {
+      const hip = new THREE.Group(); hip.position.set(s * 0.17, 0.62, 0); g.add(hip);
+      mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.5, 12).translate(0, -0.25, 0), legM, hip);
+      mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.12, 12), sockM, hip).position.y = -0.46;
+      const shoe = mesh(new THREE.CapsuleGeometry(0.09, 0.2, 6, 12), shoeM, hip); shoe.rotation.x = Math.PI / 2; shoe.position.set(0, -0.56, 0.07); shoe.scale.set(1.1, 1, 0.8);
+      mesh(new THREE.BoxGeometry(0.2, 0.04, 0.42), soleM, hip).position.set(0, -0.62, 0.07);
+      mesh(new THREE.BoxGeometry(0.12, 0.012, 0.012), soleM, hip).position.set(0, -0.5, 0.13);
+      legs.push(hip);
+    }
+    g.userData = { torso, legs };
+    return g;
+  }
+  function animateShark(s, t, walk = 1) {
+    const u = s.userData;
+    const ph = t * 5;
+    u.legs[0].rotation.x = Math.sin(ph) * 0.5 * walk; u.legs[1].rotation.x = -Math.sin(ph) * 0.5 * walk;
+    u.torso.position.y = 1.55 + Math.abs(Math.cos(ph)) * 0.06 * walk;
+    u.torso.rotation.z = Math.sin(ph) * 0.06 * walk;
+  }
+
+  // croissant géant (vaisseau spatial)
+  function croissant() {
+    const g = new THREE.Group();
+    const pastry = std('#d9912e', { roughness: 0.55, map: Tex.pastry() });
+    const n = 7;
+    for (let k = 0; k < n; k++) {
+      const a = Math.PI * (0.12 + 0.76 * k / (n - 1));
+      const mid = 1 - Math.abs(k - (n - 1) / 2) / ((n - 1) / 2); // gros au milieu, fin aux pointes
+      const r = 0.55 + 0.75 * mid;
+      const lobe = mesh(new THREE.SphereGeometry(1, 24, 16), pastry, g);
+      lobe.position.set(Math.cos(a) * 3, Math.sin(a) * 3 - 2.2, 0);
+      lobe.scale.set(r * 0.85, r * 0.8, r);
+      lobe.rotation.z = a;
+    }
+    const lights = [];
+    for (let k = 0; k < 10; k++) {
+      const a = k / 10 * Math.PI * 2;
+      const l = mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: new THREE.Color(2, 3, 4), emissiveIntensity: 1 }), g, false);
+      l.position.set(Math.cos(a) * 1.6, -0.6, Math.sin(a) * 1.0);
+      lights.push(l);
+    }
+    const beamM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.4, 1.2), transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 3.6, 17, 32, 1, true), beamM);
+    beam.position.y = -9.1; g.add(beam);
+    g.userData = { lights, beam };
+    return g;
+  }
+
+  // canard en plastique géant
+  function duck() {
+    const g = new THREE.Group();
+    const yellow = new THREE.MeshPhysicalMaterial({ color: '#ffd21f', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 });
+    const orange = new THREE.MeshPhysicalMaterial({ color: '#ff7a1a', roughness: 0.3, clearcoat: 1 });
+    const body = mesh(new THREE.SphereGeometry(1, 32, 24), yellow, g); body.scale.set(1.25, 0.85, 1.0); body.position.y = 0.85;
+    const tail = mesh(new THREE.SphereGeometry(0.45, 20, 14), yellow, g); tail.position.set(-1.05, 1.2, 0); tail.scale.set(1, 1.2, 0.8);
+    const head = mesh(new THREE.SphereGeometry(0.62, 28, 20), yellow, g); head.position.set(0.75, 1.95, 0);
+    const beak = mesh(new THREE.SphereGeometry(0.4, 20, 14), orange, g); beak.position.set(1.28, 1.85, 0); beak.scale.set(0.9, 0.35, 0.75);
+    for (const s of [-1, 1]) {
+      const eye = mesh(new THREE.SphereGeometry(0.12, 14, 10), std('#ffffff', { roughness: 0.2 }), g); eye.position.set(1.12, 2.18, s * 0.3);
+      const pupil = mesh(new THREE.SphereGeometry(0.07, 12, 8), std('#0a0a0a', { roughness: 0.1 }), g); pupil.position.set(1.2, 2.18, s * 0.33);
+      const wing = mesh(new THREE.SphereGeometry(0.5, 16, 12), yellow, g); wing.position.set(-0.1, 1.0, s * 0.85); wing.scale.set(1.2, 0.6, 0.3);
+    }
+    return g;
+  }
+
+  // boule à facettes
+  function discoBall() {
+    const g = new THREE.Group();
+    const ball = mesh(new THREE.IcosahedronGeometry(1, 3), std('#dfe6ee', { metalness: 0.9, roughness: 0.12, flatShading: true, emissive: new THREE.Color(0.35, 0.35, 0.45) }), g, false);
+    mesh(new THREE.CylinderGeometry(0.02, 0.02, 30, 4), std('#888'), g, false).position.y = 16;
+    g.userData = { ball };
+    return g;
+  }
+
+  // géométrie d'une baguette (pour les pluies de pain)
+  function baguetteGeo() {
+    return memo('baguette', () => {
+      const g = new THREE.CapsuleGeometry(0.07, 0.62, 6, 12);
+      g.rotateZ(Math.PI / 2);
+      const p = g.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) { // entailles sur le dessus
+        v.fromBufferAttribute(p, i);
+        if (v.y > 0.03) p.setY(i, v.y - 0.018 * Math.max(0, Math.sin(v.x * 22)));
+      }
+      g.computeVertexNormals();
+      return g;
+    });
+  }
+
+  return { tree, bush, mountain, cow, animateCow, dog, animateDog, bird, flapBird, crown, shark, animateShark, croissant, duck, discoBall, baguetteGeo };
 })();

@@ -310,6 +310,22 @@ const Poses = (() => {
     p.face = 'cool';
   };
 
+  // T-pose rigide, qui glisse doucement (absurde)
+  A.tpose = (p, i, t, ph) => {
+    p.shLz = -PI / 2; p.shRz = PI / 2; p.shLx = 0; p.shRx = 0; p.elL = 0; p.elR = 0;
+    p.knL = p.knR = 0; p.hipLz = p.hipRz = 0;
+    p.y = 0.08 + 0.05 * S(t * 2 + ph);
+    p.x += 0.4 * S(t * 0.5 + ph);
+    p.face = i % 2 ? 'cool' : 'surprise';
+  };
+  // tourne sur lui-même comme une toupie, en T-pose
+  A.spin = (p, i, t, ph) => {
+    A.tpose(p, i, t, ph);
+    p.facing += t * (7 + rnd(i) * 3) * (i % 2 ? 1 : -1);
+    p.y = 0.15 + 0.25 * Math.abs(S(t * 3 + ph));
+    p.face = 'happy';
+  };
+
   // ---------- placement ----------
   function layout(n, scene) {
     const fire = (scene.fx || []).some((f) => f === 'fire' || f === 'fire_out');

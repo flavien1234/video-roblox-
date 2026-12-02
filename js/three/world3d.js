@@ -94,6 +94,7 @@ class World3D {
     this.pSmoke = new PSys(3500, Tex.smoke(), false);
     scene.add(this.pAdd.points, this.pSmoke.points);
     this.buildFx();
+    this.buildBrainrot();
     this.stdMats = [];
     scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { if (m.isMeshStandardMaterial && !this.stdMats.includes(m)) this.stdMats.push(m); }); });
   }
@@ -855,6 +856,169 @@ class World3D {
     }
   }
 
+  // ---------- objets absurdes ----------
+  buildBrainrot() {
+    const S = this.scene;
+    const shadowAll = (o) => { o.traverse((m) => { if (m.isMesh) m.castShadow = true; }); return o; };
+    // pigeon géant couronné
+    this.kingPigeon = shadowAll(Props.bird('pigeon'));
+    const cr = Props.crown(); cr.position.set(0, 0.16, 0.2); cr.scale.setScalar(0.9); this.kingPigeon.add(cr);
+    this.kingPigeon.scale.setScalar(16);
+    S.add(this.kingPigeon);
+    // requin en baskets
+    this.shark = shadowAll(Props.shark()); S.add(this.shark);
+    // croissant spatial
+    this.croissant = shadowAll(Props.croissant()); S.add(this.croissant);
+    this.ufoLight = new THREE.PointLight('#8fffe0', 0, 30, 1.2); S.add(this.ufoLight);
+    // canard géant
+    this.duck = shadowAll(Props.duck()); S.add(this.duck);
+    // disco
+    this.disco = Props.discoBall(); S.add(this.disco);
+    this.discoBeams = [];
+    const cols = ['#ff2bd6', '#00e5ff', '#ffe600', '#7cff4f', '#ff5a1f', '#8a5bff'];
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 1.6, 16, 20, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(cols[i]).multiplyScalar(1.6), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      m.geometry.translate(0, -8, 0);
+      S.add(m); this.discoBeams.push(m);
+    }
+    this.discoLights = cols.slice(0, 3).map((c) => { const l = new THREE.PointLight(c, 0, 25, 1.3); S.add(l); return l; });
+    // pluie de baguettes
+    this.baguettes = new THREE.InstancedMesh(Props.baguetteGeo(), new THREE.MeshStandardMaterial({ color: '#d99a3e', roughness: 0.6, map: Tex.pastry() }), 160);
+    this.baguettes.castShadow = true; this.baguettes.frustumCulled = false;
+    S.add(this.baguettes);
+    // pluie de vaches
+    this.rainCows = [0, 1, 2, 3, 4].map(() => { const c = shadowAll(Props.cow(0.9)); S.add(c); return c; });
+  }
+
+  renderBrainrot(scene, t, has, R, A, Sm) {
+    const out = { shake: 0 };
+    const scared = ['panic', 'flyaway', 'surprise'].includes(scene.action);
+    // --- pigeon roi ---
+    const kp = this.kingPigeon;
+    kp.visible = has('giant_pigeon');
+    if (kp.visible) {
+      const land = has('shake') ? World.clamp(t / 1.4, 0, 1) : 1;
+      const y = 0.18 * 16 + (1 - World.ease(land)) * 40;
+      kp.position.set(2.8, y, -11);
+      kp.rotation.set(Math.max(0, Math.sin(t * 1.3)) * 0.25 * land, -0.5 + Math.sin(t * 0.4) * 0.3, 0);
+      Props.flapBird(kp, t * 6, land >= 1);
+      if (land < 1 && land > 0.85) out.shake = 0.3;
+    }
+    // --- requin ---
+    const sh = this.shark;
+    sh.visible = has('shark') || has('shark_jump');
+    if (sh.visible) {
+      let x = 1.9 + Math.sin(t * 0.7) * 0.7, y = 0, walk = 1;
+      if (has('shark_jump')) {
+        const a = World.clamp((t - 0.6) / (scene.dur - 1.2), 0, 1);
+        y = Math.max(0, 4 * a * (1 - a) * 30);
+        walk = a > 0 && a < 1 ? 0.2 : 1;
+        x = 1.9;
+      }
+      sh.position.set(x, y, 2.3);
+      sh.rotation.y = -0.35 + Math.cos(t * 0.7) * 0.4;
+      Props.animateShark(sh, t, walk);
+    }
+    // --- croissant spatial ---
+    const cs = this.croissant;
+    cs.visible = has('croissant_ufo');
+    this.ufoLight.intensity = 0;
+    if (cs.visible) {
+      const arrive = World.ease(World.clamp(t / 1.5, 0, 1));
+      cs.position.set(-0.5 + Math.sin(t * 0.6) * 0.6, 13.5 + (1 - arrive) * 30 + Math.sin(t * 1.4) * 0.3, -7);
+      cs.rotation.set(0.15, t * 0.25, Math.sin(t * 0.8) * 0.06);
+      cs.userData.lights.forEach((l, k) => { l.material.emissiveIntensity = 0.4 + 0.6 * Math.max(0, Math.sin(t * 6 - k)); });
+      const beamOn = t > 1.4;
+      cs.userData.beam.visible = beamOn;
+      cs.userData.beam.material.opacity = 0.12 + 0.06 * Math.sin(t * 10);
+      if (beamOn) {
+        this.ufoLight.position.set(cs.position.x, 2, cs.position.z + 1); this.ufoLight.intensity = 6;
+        for (let k = 0; k < 60; k++) {
+          const a = ((t * 0.6 + R(k + 1500)) % 1);
+          const an = R(k + 1501) * 6.28 + t;
+          A.add(cs.position.x + Math.cos(an) * (2.5 - a * 1.8), a * 9, cs.position.z + Math.sin(an) * (2.5 - a * 1.8), 0.15, 0.8, 2.4, 2, 1 - a);
+        }
+      }
+    }
+    // --- canard géant ---
+    const dk = this.duck;
+    dk.visible = has('duck');
+    if (dk.visible) {
+      const ocean = scene.bg === 'ocean';
+      const s = ocean ? 3.2 : 2.6;
+      dk.scale.setScalar(s);
+      if (ocean) { dk.position.set(-2 + Math.sin(t * 0.3) * 2, -0.9 + Math.sin(t * 1.6) * 0.25, -16); dk.rotation.set(Math.sin(t * 1.2) * 0.08, 0.9 + Math.sin(t * 0.5) * 0.2, Math.sin(t * 1.5) * 0.06); }
+      else {
+        const k = t / scene.dur;
+        const bounce = Math.abs(Math.sin(t * 3)) * 2.5 * (1 - k * 0.5);
+        dk.position.set(-14 + 28 * k, bounce, -6); dk.rotation.set(0, 0, -t * 0.5);
+        if (Math.abs(Math.sin(t * 3)) < 0.08) out.shake = Math.max(out.shake, 0.15);
+      }
+    }
+    // --- disco ---
+    const dOn = has('disco');
+    this.disco.visible = dOn;
+    this.discoBeams.forEach((b) => { b.visible = dOn; });
+    this.discoLights.forEach((l) => { l.intensity = 0; });
+    if (dOn) {
+      this.disco.position.set(0, 6.8, -2.5);
+      this.disco.userData.ball.rotation.y = t * 1.2;
+      this.discoBeams.forEach((b, i) => {
+        b.position.copy(this.disco.position);
+        b.rotation.set(Math.PI + Math.sin(t * 1.3 + i) * 0.7, 0, Math.cos(t * 1.1 + i * 1.7) * 0.7);
+      });
+      this.discoLights.forEach((l, i) => {
+        l.position.set(Math.sin(t * 2 + i * 2.1) * 5, 3, Math.cos(t * 2 + i * 2.1) * 3);
+        l.intensity = 3 * (0.5 + 0.5 * Math.sin(t * 8 + i * 2));
+      });
+      for (let k = 0; k < 80; k++) { // reflets de la boule
+        const a = R(k + 1700) * 6.28 + t * 1.2, el = R(k + 1701) * 1.2;
+        const d = 6 + R(k + 1702) * 10;
+        const c = [[2, 0.4, 1.8], [0.3, 1.8, 2], [2, 1.8, 0.3]][k % 3];
+        A.add(Math.cos(a) * d, 6.8 - Math.sin(el) * d * 0.6, -2.5 + Math.sin(a) * d * 0.6, 0.18, c[0], c[1], c[2], 0.9 * (0.5 + 0.5 * Math.sin(t * 9 + k)));
+      }
+    }
+    // --- pluie de baguettes ---
+    const bOn = has('baguette_rain');
+    this.baguettes.visible = bOn;
+    if (bOn) {
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1.7, 1.7, 1.7), p = new THREE.Vector3();
+      for (let i = 0; i < 160; i++) {
+        const t0 = R(i + 1800) * scene.dur * 0.75;
+        const x = (R(i + 1801) - 0.5) * 18, z = 4 - R(i + 1802) * 16;
+        const d = t - t0;
+        const h0 = 22 + R(i + 1803) * 8;
+        let y = h0 - 4.9 * d * d;
+        if (d < 0) y = 99;
+        const landed = y <= 0.09;
+        e.set(landed ? 0 : d * (2 + R(i) * 3), R(i + 1804) * 6, landed ? 0 : d * 3);
+        q.setFromEuler(e);
+        p.set(x, landed ? 0.13 : y, z);
+        m.compose(p, q, sc);
+        this.baguettes.setMatrixAt(i, m);
+      }
+      this.baguettes.instanceMatrix.needsUpdate = true;
+    }
+    // --- pluie de vaches ---
+    this.rainCows.forEach((c, i) => {
+      c.visible = has('cow_rain');
+      if (!c.visible) return;
+      const t0 = 0.2 + i * 0.55;
+      const d = Math.max(0, t - t0);
+      const y = 30 - 4.9 * d * d;
+      const x = (R(i + 1900) - 0.5) * 14, z = -4 - R(i + 1901) * 8;
+      if (y > 0) { c.position.set(x, y, z); c.rotation.set(d * 2, i, d * 3); Props.animateCow(c, t * 4, i, 1.5); }
+      else {
+        const after = d - Math.sqrt(30 / 4.9);
+        c.position.set(x, Math.abs(Math.sin(after * 8)) * 0.8 * Math.exp(-after * 4), z); c.rotation.set(0, i, 0);
+        Props.animateCow(c, t, i, 0);
+        if (after < 0.25) out.shake = Math.max(out.shake, 0.25);
+        if (after < 1) for (let k = 0; k < 10; k++) Sm.add(x + Math.cos(k) * (0.5 + after * 2), 0.3 + after, z + Math.sin(k) * (0.5 + after), 1 + after * 2, 0.5, 0.45, 0.38, 0.6 * (1 - after));
+      }
+    });
+    return out;
+  }
+
   // ---------- explosion animée (age en secondes) ----------
   boom(b, pos, age, scale = 1) {
     if (age < 0) return 0;
@@ -1103,6 +1267,8 @@ class World3D {
       if (!vis) return;
       const p = Poses.get(scene.action, i, t, scene.dur, lay[i]);
       Char3D.apply(c, p);
+      const hk = has('bighead') ? 1 + 1.3 * World.ease(World.clamp(t / 0.6, 0, 1)) : 1;
+      c.head.scale.set(0.9 * hk, 1.12 * hk, 0.98 * hk);
       if (p.mark || p.zzz) marks.push({ c, kind: p.zzz ? 'zzz' : p.mark, i });
       if (p.sweat) {
         c.root.updateMatrixWorld(true);
@@ -1419,6 +1585,8 @@ class World3D {
       }
     }
 
+    const br = this.renderBrainrot(scene, t, has, R, A, Sm);
+    shakeBoost = Math.max(shakeBoost, br.shake);
     // caméra
     this.cameraFor(scene, t);
     const shakeA = (has('shake') ? 0.12 : 0) + shakeBoost * 0.35 + (has('collapse') ? 0.05 : 0);

@@ -7,6 +7,9 @@ une caméra cinéma, des effets à particules (feu, explosions, fumée, étincel
 des sous-titres animés mot par mot, de la musique et des bruitages.
 Les scénarios fournis durent **plus d'une minute**.
 
+Histoires « brainrot » complètement absurdes (pigeon géant roi de la ville, requin en baskets prof de sport,
+pluie de baguettes, croissant venu de l'espace, T-pose mondiale, canard en plastique géant), plus des histoires de science.
+
 Exemple : *« Qu'est-ce qui se passerait s'il n'y avait plus d'air sur Terre pendant 10 secondes ? »*
 → ciel noir, silence total, oiseaux qui tombent, océans qui bouillent, tempête au retour de l'air...
 

@@ -187,6 +187,54 @@ const Tex = (() => {
       ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(0, 0, 256, 128);
     })));
   }
+  // tissus
+  function denim() {
+    return memo('denim', () => {
+      const t = tex(canvas(128, 128, (ctx) => {
+        ctx.fillStyle = '#c8ccd2'; ctx.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 128; i += 2) { ctx.fillStyle = `rgba(255,255,255,${0.1 + R(i) * 0.12})`; ctx.fillRect(0, i, 128, 1); }
+        for (let i = 0; i < 600; i++) { ctx.fillStyle = `rgba(0,0,0,${R(i + 3) * 0.08})`; ctx.fillRect(R(i + 1) * 128, R(i + 2) * 128, 3, 1); }
+      }), false);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+      return t;
+    });
+  }
+  function stripesShirt() {
+    return memo('stripesShirt', () => {
+      const t = tex(canvas(64, 64, (ctx) => { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#9a9a9a'; for (let y = 0; y < 64; y += 16) ctx.fillRect(0, y, 64, 7); }), false);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 4);
+      return t;
+    });
+  }
+  function logoShirt(i) {
+    return memo('logo' + (i % 3), () => tex(canvas(256, 256, (ctx) => {
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 256);
+      // logo sur la poitrine (la face avant du buste est au centre de la texture)
+      ctx.fillStyle = 'rgba(255,255,255,0.0)';
+      const cy = 88;
+      ctx.fillStyle = ['#ffeb3b', '#00e5ff', '#ff4081'][i % 3];
+      for (const cx of [0, 256]) { // l'avant du buste est au bord de la texture
+        ctx.beginPath();
+        if (i % 3 === 0) { for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - Math.PI / 2, r = k % 2 ? 10 : 22; ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } }
+        else if (i % 3 === 1) ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        else { ctx.moveTo(cx, cy + 18); ctx.bezierCurveTo(cx - 30, cy - 4, cx - 12, cy - 26, cx, cy - 10); ctx.bezierCurveTo(cx + 12, cy - 26, cx + 30, cy - 4, cx, cy + 18); }
+        ctx.fill();
+      }
+    }), false));
+  }
+  // pâte feuilletée dorée
+  function pastry() {
+    return memo('pastry', () => {
+      const t = tex(canvas(256, 256, (ctx) => {
+        const g = ctx.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#f3c46a'); g.addColorStop(0.5, '#d68a2a'); g.addColorStop(1, '#a85f16');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+        for (let y = 6; y < 256; y += 14) { ctx.strokeStyle = 'rgba(110,55,10,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); for (let x = 0; x <= 256; x += 16) ctx.lineTo(x, y + Math.sin(x / 30 + y) * 3); ctx.stroke(); }
+        for (let i = 0; i < 300; i++) { ctx.fillStyle = `rgba(255,240,200,${R(i) * 0.25})`; ctx.fillRect(R(i + 1) * 256, R(i + 2) * 256, 6, 2); }
+      }));
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return t;
+    });
+  }
   // robe de vache (blanche à taches noires)
   function cowHide() {
     return memo('cowhide', () => tex(canvas(512, 256, (ctx) => {
@@ -373,5 +421,5 @@ const Tex = (() => {
   }
   function bark() { return noiseTex('bark', 128, '#4a3424', '#7a5a3e', 7); }
 
-  return { sign, shop, cowHide, face, glow, smoke, earth, moon, grass, paving, asphalt, sand, regolith, facade, bark };
+  return { denim, stripesShirt, logoShirt, pastry, sign, shop, cowHide, face, glow, smoke, earth, moon, grass, paving, asphalt, sand, regolith, facade, bark };
 })();

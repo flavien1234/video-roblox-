@@ -44,8 +44,10 @@
 
   // ---------- préréglages ----------
   const presetSel = $('#preset');
-  presetSel.innerHTML = '<option value="">📚 Scénarios prêts...</option>' +
-    PRESETS.map((p) => `<option value="${p.id}">Et si ${p.question}</option>`).join('');
+  const opt = (p) => `<option value="${p.id}">Et si ${p.question}</option>`;
+  presetSel.innerHTML = '<option value="">📚 Histoires prêtes...</option>' +
+    `<optgroup label="🤪 Brainrot (absurde)">${PRESETS.filter((p) => !p.group).map(opt).join('')}</optgroup>` +
+    `<optgroup label="🔬 Science">${PRESETS.filter((p) => p.group === 'science').map(opt).join('')}</optgroup>`;
   presetSel.addEventListener('change', () => {
     const p = PRESETS.find((x) => x.id === presetSel.value);
     presetSel.value = '';
@@ -345,8 +347,9 @@
   // ---------- IA / JSON ----------
   function aiPrompt() {
     const list = (d) => Object.keys(d).join(', ');
-    return `Tu écris des scénarios de vidéos TikTok courtes du type « Qu'est-ce qui se passerait si ${project.question || '[TA QUESTION]'} ».
-Montre les conséquences dans l'ordre chronologique, avec des faits scientifiques exacts, un ton fun et facile à comprendre pour des ados.
+    return `Tu écris des scénarios de vidéos TikTok courtes du type « Qu'est-ce qui se passerait si ${project.question || '[TA QUESTION]'} », dans le style « brainrot » :
+une histoire complètement absurde, qui n'a AUCUN sens, avec des rebondissements de plus en plus débiles (animaux géants, objets qui tombent du ciel, lois ridicules, personnages qui reviennent d'autres histoires...).
+Phrases courtes et percutantes, ton pince-sans-rire, humour pour ados, chronologie absurde (« 3 s », « Jour 2 », « Mardi », « Minuit »...). Pas de contenu méchant ni vulgaire.
 
 Réponds UNIQUEMENT avec du JSON valide, sans texte autour, au format :
 {
@@ -365,7 +368,8 @@ Règles :
 - "action" (ce que font les personnages) parmi : ${list(World.ACTIONS)}
 - "fx" (0 à 4 effets) parmi : ${list(World.EFFECTS)}
 - "emoji" : un seul emoji qui résume la scène.
-- La 1re scène montre une situation normale, la dernière une conclusion rassurante ou surprenante.`;
+- La 1re scène montre une situation normale (« trop normale »), puis tout part en vrille. La dernière scène finit sur une chute absurde qui donne envie d'une partie 2.
+- Utilise beaucoup les effets absurdes : giant_pigeon, shark, shark_jump, croissant_ufo, duck, disco, baguette_rain, cow_rain, bighead, et les actions tpose et spin.`;
   }
 
   async function copy(text, msg) {
