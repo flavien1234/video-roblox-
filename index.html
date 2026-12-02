@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Et si... ? Studio</title>
+  <title>Série Studio</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="logo">?</span> Et si... ? <small>Studio vidéo TikTok</small></div>
+    <div class="brand"><span class="logo">▶</span> Série Studio <small>Épisodes TikTok qui se suivent</small></div>
     <div class="top-actions">
-      <select id="preset" title="Charger un scénario tout prêt"></select>
+      <select id="preset" title="Charger un épisode tout prêt"></select>
       <button id="btn-new" class="ghost">+ Nouveau</button>
     </div>
   </header>
@@ -19,9 +19,19 @@
     <section class="editor">
       <div class="card">
         <label class="field">
-          <span>Qu'est-ce qui se passerait si...</span>
-          <input id="question" type="text" placeholder="il n'y avait plus d'air sur Terre pendant 10 secondes ?">
+          <span>Titre de l'épisode</span>
+          <input id="question" type="text" placeholder="L'atterrissage">
         </label>
+        <div class="row3">
+          <label class="field"><span>Série</span><input id="series" type="text" placeholder="Le Roi Pigeon"></label>
+          <label class="field"><span>Épisode n°</span><input id="episode" type="number" min="1" max="999"></label>
+          <label class="field"><span>Prochain épisode (titre)</span><input id="next-title" type="text" placeholder="Le canard des profondeurs"></label>
+        </div>
+        <label class="field">
+          <span>Précédemment... (résumé de l'épisode d'avant, vide pour l'épisode 1)</span>
+          <textarea id="recap" rows="2" placeholder="Un pigeon géant est devenu Roi de la ville..."></textarea>
+        </label>
+        <button id="btn-next-ep" class="primary">➕ Créer l'épisode suivant</button>
         <div class="toggles">
           <label><input type="checkbox" id="opt-intro"> Intro</label>
           <label><input type="checkbox" id="opt-outro"> Fin</label>
@@ -47,14 +57,14 @@
       <details class="card tools">
         <summary>🤖 Créer un scénario avec une IA (ChatGPT, Claude...)</summary>
         <ol>
-          <li>Écris ta question en haut, puis copie la consigne ci-dessous.</li>
+          <li>Remplis la série, le numéro, le titre et le « Précédemment », puis copie la consigne ci-dessous.</li>
           <li>Colle-la dans ton IA préférée.</li>
           <li>Colle sa réponse (le JSON) dans la zone « Importer » et clique sur Importer.</li>
         </ol>
         <button id="btn-copy-prompt" class="primary">📋 Copier la consigne pour l'IA</button>
         <label class="field">
           <span>Importer / exporter le scénario (JSON)</span>
-          <textarea id="json" rows="8" spellcheck="false" placeholder='{"question": "...", "scenes": [...]}'></textarea>
+          <textarea id="json" rows="8" spellcheck="false" placeholder='{"series": "...", "episode": 2, "title": "...", "recap": "...", "next": "...", "scenes": [...]}'></textarea>
         </label>
         <div class="row">
           <button id="btn-import" class="primary">⬆ Importer</button>

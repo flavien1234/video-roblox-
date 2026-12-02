@@ -1,17 +1,23 @@
-# Et si... ? — Studio vidéo TikTok
+# Série Studio — épisodes TikTok qui se suivent
 
-Une appli web pour créer des vidéos verticales (1080×1920) **en 3D réaliste** du type
-**« Qu'est-ce qui se passerait si... ? »** avec des personnages humains articulés style film d'animation
-(marche, course, sauts, chutes réalistes), un rendu HDR (reflets du ciel, halo lumineux, nuages, ombres douces),
-une caméra cinéma, des effets à particules (feu, explosions, fumée, étincelles, tsunami...),
-des sous-titres animés mot par mot, de la musique et des bruitages.
-Les scénarios fournis durent **plus d'une minute**.
+Une appli web pour créer des vidéos verticales (1080×1920) **en 3D réaliste** sous forme de **série** :
+chaque vidéo est un épisode qui reprend là où le précédent s'est arrêté, avec les mêmes personnages.
+Histoires absurdes façon « brainrot », intro « Épisode N », « Précédemment… », et fin « À suivre… ».
 
-Histoires « brainrot » complètement absurdes (pigeon géant roi de la ville, requin en baskets prof de sport,
-pluie de baguettes, croissant venu de l'espace, T-pose mondiale, canard en plastique géant), plus des histoires de science.
+Série fournie : **Le Roi Pigeon — saison 1** (6 épisodes de plus d'une minute) :
+1. L'atterrissage — un pigeon géant couronné devient Roi de la ville
+2. Le canard des profondeurs — un canard en plastique géant sort de la mer
+3. Le prof requin — un requin en baskets devient prof de sport
+4. La pluie de baguettes — il pleut du pain (puis des vaches)
+5. Le croissant de l'espace — un croissant-OVNI enlève le Roi
+6. La grande T-pose — final de saison… et suspense pour la saison 2
 
-Exemple : *« Qu'est-ce qui se passerait s'il n'y avait plus d'air sur Terre pendant 10 secondes ? »*
-→ ciel noir, silence total, oiseaux qui tombent, océans qui bouillent, tempête au retour de l'air...
+### Créer la suite
+
+- Remplis **Série**, **Épisode n°**, **Titre**, **Précédemment…** et **Prochain épisode**.
+- Le bouton **➕ Créer l'épisode suivant** charge l'épisode suivant s'il existe, sinon prépare un nouvel
+  épisode qui reprend la fin du précédent (le résumé est rempli automatiquement).
+- La consigne **🤖 IA** demande à ChatGPT / Claude d'écrire l'épisode qui suit, avec un cliffhanger.
 
 ## Lancer l'appli
 

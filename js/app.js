@@ -10,13 +10,13 @@
   const blankScene = () => ({ label: '', text: '', dur: 4.5, bg: 'city', sky: 'day', action: 'idle', count: 5, emoji: '', fx: [] });
 
   function fromPreset(p) {
-    return { question: p.question, scenes: clone(p.scenes), settings: { ...DEFAULT_SETTINGS } };
+    return { series: p.series || '', episode: p.episode || 1, question: p.question, recap: p.recap || '', next: p.next || '', scenes: clone(p.scenes), settings: { ...DEFAULT_SETTINGS } };
   }
 
   let project;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
-    if (saved && Array.isArray(saved.scenes)) project = sanitize(saved);
+    if (saved && Array.isArray(saved.scenes) && 'series' in saved) project = sanitize(saved);
   } catch (e) { /* stockage indisponible */ }
   if (!project) project = fromPreset(PRESETS[0]);
 
@@ -37,17 +37,22 @@
       emoji: String(s.emoji || '').slice(0, 8),
       fx: (Array.isArray(s.fx) ? s.fx : []).filter((f) => f in World.EFFECTS),
     }));
-    let q = String(p.question || '').trim();
+    let q = String(p.title || p.question || '').trim();
     q = q.replace(/^(et\s+)?qu['’]est[- ]ce\s+qui\s+se\s+passerait\s+si\s*/i, '');
-    return { question: q, scenes, settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) } };
+    const txt = (v, n) => String(v || '').slice(0, n);
+    return {
+      series: txt(p.series, 60), episode: Math.max(1, Math.min(999, Math.round(Number(p.episode) || 1))),
+      question: q, recap: txt(p.recap, 300), next: txt(p.next, 100),
+      scenes, settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) },
+    };
   }
 
   // ---------- préréglages ----------
   const presetSel = $('#preset');
-  const opt = (p) => `<option value="${p.id}">Et si ${p.question}</option>`;
-  presetSel.innerHTML = '<option value="">📚 Histoires prêtes...</option>' +
-    `<optgroup label="🤪 Brainrot (absurde)">${PRESETS.filter((p) => !p.group).map(opt).join('')}</optgroup>` +
-    `<optgroup label="🔬 Science">${PRESETS.filter((p) => p.group === 'science').map(opt).join('')}</optgroup>`;
+  const opt = (p) => `<option value="${p.id}">Épisode ${p.episode} : ${p.question}</option>`;
+  const seriesNames = [...new Set(PRESETS.map((p) => p.series))];
+  presetSel.innerHTML = '<option value="">📺 Épisodes prêts...</option>' +
+    seriesNames.map((n) => `<optgroup label="📺 ${n} — saison 1">${PRESETS.filter((p) => p.series === n).map(opt).join('')}</optgroup>`).join('');
   presetSel.addEventListener('change', () => {
     const p = PRESETS.find((x) => x.id === presetSel.value);
     presetSel.value = '';
@@ -61,7 +66,7 @@
   });
   $('#btn-new').addEventListener('click', () => {
     if (!confirm('Commencer un nouveau scénario vide ?')) return;
-    project = { question: '', scenes: [blankScene()], settings: project.settings };
+    project = { series: '', episode: 1, question: '', recap: '', next: '', scenes: [blankScene()], settings: project.settings };
     project.scenes[0].label = '0 s';
     refreshAll();
     player.seek(0);
@@ -71,6 +76,28 @@
   // ---------- réglages globaux ----------
   const q = $('#question');
   q.addEventListener('input', () => { project.question = q.value; changed(); });
+  $('#series').addEventListener('input', (e) => { project.series = e.target.value; changed(); });
+  $('#episode').addEventListener('input', (e) => { project.episode = Math.max(1, Math.round(Number(e.target.value) || 1)); changed(); });
+  $('#next-title').addEventListener('input', (e) => { project.next = e.target.value; changed(); });
+  $('#recap').addEventListener('input', (e) => { project.recap = e.target.value; changed(); });
+  // épisode suivant : charge l'épisode prêt s'il existe, sinon prépare un épisode vide qui reprend la suite
+  $('#btn-next-ep').addEventListener('click', () => {
+    const n = (project.episode || 1) + 1;
+    const ready = PRESETS.find((p) => p.series === project.series && p.episode === n);
+    const settings = project.settings;
+    if (ready) { project = fromPreset(ready); project.settings = settings; toast(`Épisode ${n} chargé !`); }
+    else {
+      const last = project.scenes[project.scenes.length - 1];
+      const recap = [project.question && `Dans l'épisode ${project.episode} (${project.question})`, last && last.text].filter(Boolean).join(' : ');
+      project = {
+        series: project.series, episode: n, question: project.next || '', recap, next: '',
+        scenes: [{ ...blankScene(), label: last ? last.label : '', bg: last ? last.bg : 'city', sky: last ? last.sky : 'day', text: '' }],
+        settings,
+      };
+      toast(`Épisode ${n} créé : écris la suite, ou utilise la consigne IA 🤖`);
+    }
+    refreshAll(); player.seek(0);
+  });
   const opts = { intro: '#opt-intro', outro: '#opt-outro', music: '#opt-music', sfx: '#opt-sfx', voice: '#opt-voice' };
   for (const [k, sel] of Object.entries(opts)) {
     $(sel).addEventListener('change', (e) => {
@@ -199,6 +226,10 @@
 
   function refreshAll() {
     q.value = project.question;
+    $('#series').value = project.series || '';
+    $('#episode').value = project.episode || 1;
+    $('#next-title').value = project.next || '';
+    $('#recap').value = project.recap || '';
     for (const [k, sel] of Object.entries(opts)) $(sel).checked = !!project.settings[k];
     $('#outro-text').value = project.settings.outroText || '';
     $('#opt-quality').value = project.settings.quality || 'high';
@@ -229,7 +260,8 @@
     if (!project.settings.voice || recorder || !window.speechSynthesis) return;
     speechSynthesis.cancel();
     let txt = scene.text;
-    if (scene.kind === 'intro') txt = "Qu'est-ce qui se passerait si " + project.question;
+    if (scene.kind === 'intro') txt = [project.series, `Épisode ${project.episode || 1}`, project.question, project.recap && 'Précédemment : ' + project.recap].filter(Boolean).join('. ');
+    if (scene.kind === 'outro' && project.next) txt = `À suivre : ${project.next}. ${scene.text}`;
     if (!txt) return;
     const u = new SpeechSynthesisUtterance(txt.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
     u.lang = 'fr-FR'; u.rate = 1.15; u.pitch = 1.05;
@@ -326,7 +358,7 @@
     const ext = type.includes('mp4') ? 'mp4' : 'webm';
     const blob = new Blob(chunks, { type });
     const url = URL.createObjectURL(blob);
-    const slug = ('et-si-' + project.question).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    const slug = (`${project.series || 'serie'}-ep${project.episode || 1}-${project.question}`).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'video';
     const dl = $('#download');
     dl.innerHTML = `<a href="${url}" download="${slug}.${ext}">⬇ Télécharger la vidéo (.${ext}, ${(blob.size / 1e6).toFixed(1)} Mo)</a>` +
@@ -347,13 +379,20 @@
   // ---------- IA / JSON ----------
   function aiPrompt() {
     const list = (d) => Object.keys(d).join(', ');
-    return `Tu écris des scénarios de vidéos TikTok courtes du type « Qu'est-ce qui se passerait si ${project.question || '[TA QUESTION]'} », dans le style « brainrot » :
-une histoire complètement absurde, qui n'a AUCUN sens, avec des rebondissements de plus en plus débiles (animaux géants, objets qui tombent du ciel, lois ridicules, personnages qui reviennent d'autres histoires...).
-Phrases courtes et percutantes, ton pince-sans-rire, humour pour ados, chronologie absurde (« 3 s », « Jour 2 », « Mardi », « Minuit »...). Pas de contenu méchant ni vulgaire.
+    const ep = project.episode || 1;
+    return `Tu écris une série TikTok en épisodes qui se suivent, style « brainrot » : des histoires complètement absurdes, qui n'ont AUCUN sens, avec des personnages récurrents (le Roi Pigeon géant couronné, le canard en plastique géant Premier Ministre, le requin en baskets prof de sport, le croissant de l'espace...).
+Série : « ${project.series || '[NOM DE LA SÉRIE]'} ». Écris l'épisode ${ep}${project.question ? ` intitulé « ${project.question} »` : ''}.
+${project.recap ? `Précédemment : ${project.recap}\nL'épisode doit reprendre EXACTEMENT là où le précédent s'est arrêté.` : "C'est le premier épisode : présente la situation et les personnages."}
+Phrases courtes et percutantes, ton pince-sans-rire, humour pour ados, moments absurdes (« Jour 3 · 8 h », « Minuit », « Mardi »...). Pas de contenu méchant ni vulgaire.
+Termine par un cliffhanger (suspense) qui donne envie de voir l'épisode suivant.
 
 Réponds UNIQUEMENT avec du JSON valide, sans texte autour, au format :
 {
-  "question": "${project.question || '...'}",
+  "series": "${project.series || '...'}",
+  "episode": ${project.episode || 1},
+  "title": "${project.question || 'Titre de l\'épisode'}",
+  "recap": "Résumé en une phrase de l'épisode précédent (vide si épisode 1)",
+  "next": "Titre de l'épisode suivant",
   "scenes": [
     { "label": "0 s", "text": "Phrase courte qui décrit ce qui se passe.", "dur": 4, "bg": "city", "sky": "day", "action": "walk", "count": 5, "emoji": "💨", "fx": ["birds", "cars"] }
   ]
@@ -368,7 +407,7 @@ Règles :
 - "action" (ce que font les personnages) parmi : ${list(World.ACTIONS)}
 - "fx" (0 à 4 effets) parmi : ${list(World.EFFECTS)}
 - "emoji" : un seul emoji qui résume la scène.
-- La 1re scène montre une situation normale (« trop normale »), puis tout part en vrille. La dernière scène finit sur une chute absurde qui donne envie d'une partie 2.
+- La dernière scène est un cliffhanger qui annonce l'épisode suivant (dont le titre va dans "next").
 - Utilise beaucoup les effets absurdes : giant_pigeon, shark, shark_jump, croissant_ufo, duck, disco, baguette_rain, cow_rain, bighead, et les actions tpose et spin.`;
   }
 
@@ -378,7 +417,7 @@ Règles :
   }
   $('#btn-copy-prompt').addEventListener('click', () => copy(aiPrompt(), 'Consigne copiée ! Colle-la dans ton IA.'));
   $('#btn-export-json').addEventListener('click', () => {
-    $('#json').value = JSON.stringify({ question: project.question, scenes: project.scenes }, null, 2);
+    $('#json').value = JSON.stringify({ series: project.series, episode: project.episode, title: project.question, recap: project.recap, next: project.next, scenes: project.scenes }, null, 2);
   });
   $('#btn-import').addEventListener('click', () => {
     let raw = $('#json').value.trim();
@@ -389,6 +428,8 @@ Règles :
       const p = sanitize({ ...data, settings: project.settings });
       if (!p.scenes.length) throw new Error('aucune scène');
       if (!p.question) p.question = project.question;
+      if (!data.series) p.series = project.series;
+      if (!data.episode) p.episode = project.episode;
       project = p;
       refreshAll();
       player.seek(0);
@@ -398,7 +439,9 @@ Règles :
     }
   });
   $('#btn-copy-script').addEventListener('click', () => {
-    const lines = ["Qu'est-ce qui se passerait si " + project.question, ...project.scenes.map((s) => s.text)];
+    const lines = [`${project.series ? project.series + ', ' : ''}épisode ${project.episode || 1} : ${project.question}`,
+      project.recap && 'Précédemment : ' + project.recap, ...project.scenes.map((s) => s.text),
+      project.next && 'À suivre : ' + project.next];
     if (project.settings.outro) lines.push(project.settings.outroText);
     copy(lines.filter(Boolean).join('\n'), 'Texte copié ! Utilise-le avec la synthèse vocale de TikTok.');
   });

@@ -36,12 +36,12 @@ class Player {
     const scenes = p.scenes.length ? p.scenes : [{ text: '', dur: 3, bg: 'city', sky: 'day', action: 'idle', count: 5, fx: [] }];
     const first = scenes[0], last = scenes[scenes.length - 1];
     if (s.intro) {
-      list.push({ kind: 'intro', dur: 3.2, bg: first.bg, sky: (first.sky || 'day').split('>')[0], action: 'idle', count: first.count, fx: ['question'], text: '' });
+      list.push({ kind: 'intro', dur: p.recap ? 6.5 : 3.8, bg: first.bg, sky: (first.sky || 'day').split('>')[0], action: 'idle', count: first.count, fx: (first.fx || []).filter((f) => ['sun', 'stars', 'moon', 'birds'].includes(f)), text: '' });
     }
     scenes.forEach((sc, i) => list.push({ ...sc, kind: 'scene', num: i, dur: Math.max(1, Number(sc.dur) || 3), fx: sc.fx || [] }));
     if (s.outro) {
       const sky = (last.sky || 'day').split('>').pop();
-      list.push({ kind: 'outro', dur: 3.5, bg: last.bg, sky, action: 'cheer', count: last.count, fx: ['stars'].filter(() => ['night', 'black'].includes(sky)), text: s.outroText || '' });
+      list.push({ kind: 'outro', dur: p.next ? 5 : 3.5, bg: last.bg, sky, action: 'cheer', count: last.count, fx: ['stars'].filter(() => ['night', 'black'].includes(sky)), text: s.outroText || '' });
     }
     let start = 0;
     for (const sc of list) { sc.start = start; start += sc.dur; }
@@ -181,6 +181,7 @@ class Player {
   drawHeader(ctx) {
     const W = World.W;
     const q = this.project.question || '';
+    const tag = this.episodeTag();
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.font = this.font(54);
@@ -190,7 +191,7 @@ class Player {
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.beginPath(); ctx.roundRect(50, 170, W - 100, h, 30); ctx.fill();
     ctx.font = this.font(40);
-    this.outlined(ctx, "QU'EST-CE QUI SE PASSERAIT SI...", W / 2, 196, '#ffd600', '#000', 8);
+    this.outlined(ctx, tag, W / 2, 196, '#ffd600', '#000', 8);
     ctx.font = this.font(54);
     shown.forEach((ln, k) => {
       this.outlined(ctx, ln.words.map((w) => w.word).join(' '), W / 2, 256 + k * 66, '#fff', '#000', 10);
@@ -271,32 +272,71 @@ class Player {
     ctx.restore();
   }
 
+  episodeTag() {
+    const p = this.project;
+    const ep = p.episode ? `ÉPISODE ${p.episode}` : '';
+    return [String(p.series || '').toUpperCase(), ep].filter(Boolean).join(' · ') || 'ÉPISODE';
+  }
+
   drawIntro(ctx, t, scene) {
-    const W = World.W;
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    const W = World.W, p = this.project;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.fillRect(0, 0, W, World.H);
     const k = World.ease(Math.min(1, t / 0.45));
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.translate(W / 2, 560);
+    ctx.translate(W / 2, 470);
     ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k);
     ctx.rotate(-0.04);
-    ctx.font = this.font(84);
-    this.outlined(ctx, "QU'EST-CE QUI", 0, -60, '#ffd600', '#000', 16);
-    this.outlined(ctx, 'SE PASSERAIT SI...', 0, 50, '#ffd600', '#000', 16);
+    if (p.series) { ctx.font = this.font(58); this.outlined(ctx, String(p.series).toUpperCase(), 0, -95, '#fff', '#000', 12); }
+    ctx.font = this.font(120);
+    this.outlined(ctx, p.episode ? `ÉPISODE ${p.episode}` : 'ÉPISODE', 0, 30, '#ffd600', '#000', 18);
     ctx.restore();
-    if (t > 0.5) this.drawCaption(ctx, this.project.question || '', t - 0.5, scene.dur - 0.5, 1000, { size: 76, maxW: 940 });
+    if (t > 0.5) this.drawCaption(ctx, p.question || '', t - 0.5, 2, 720, { size: 74, maxW: 940 });
+    // « Précédemment... »
+    if (p.recap && t > 1.6) {
+      const a = Math.min(1, (t - 1.6) / 0.4);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.font = this.font(44);
+      const { lines } = this.wrap(ctx, p.recap, 860);
+      const h = 110 + lines.length * 58;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.beginPath(); ctx.roundRect(70, 930, W - 140, h, 28); ctx.fill();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.font = this.font(40);
+      this.outlined(ctx, 'PRÉCÉDEMMENT...', W / 2, 958, '#ff4081', '#000', 8);
+      ctx.restore();
+      this.drawCaption(ctx, p.recap, t - 1.8, scene.dur - 1.8, 1030, { size: 44, maxW: 860, anchor: 'top' });
+    }
   }
 
   drawOutro(ctx, t, scene) {
-    const W = World.W;
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    const W = World.W, p = this.project;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(0, 0, W, World.H);
-    this.drawCaption(ctx, scene.text, t, scene.dur, 820, { size: 76, maxW: 920 });
-    const k = World.ease(Math.min(1, Math.max(0, (t - 0.8) / 0.4)));
+    let y = 560;
+    if (p.next) {
+      const k = World.ease(Math.min(1, t / 0.4));
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.translate(W / 2, 470); ctx.scale(0.5 + 0.5 * k, 0.5 + 0.5 * k); ctx.rotate(-0.04);
+      ctx.font = this.font(110);
+      this.outlined(ctx, 'À SUIVRE...', 0, 0, '#ffd600', '#000', 18);
+      ctx.restore();
+      if (t > 0.5) {
+        ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = this.font(40);
+        this.outlined(ctx, p.episode ? `ÉPISODE ${p.episode + 1} :` : 'PROCHAIN ÉPISODE :', W / 2, 620, '#fff', '#000', 8);
+        ctx.restore();
+        this.drawCaption(ctx, p.next, t - 0.5, 1.5, 700, { size: 68, maxW: 920, color: '#ffd600', anchor: 'top' });
+      }
+      y = 950;
+    }
+    if (t > (p.next ? 1.6 : 0)) this.drawCaption(ctx, scene.text, t - (p.next ? 1.6 : 0), scene.dur, y, { size: 58, maxW: 920 });
+    const k = World.ease(Math.min(1, Math.max(0, (t - (p.next ? 2.2 : 0.8)) / 0.4)));
     if (k > 0) {
       ctx.save();
-      ctx.translate(W / 2, 1180);
+      ctx.translate(W / 2, 1200);
       ctx.scale(k, k);
       ctx.fillStyle = '#ff1744';
       ctx.beginPath(); ctx.roundRect(-260, -70, 520, 140, 70); ctx.fill();
